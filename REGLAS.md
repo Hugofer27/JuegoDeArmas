@@ -26,9 +26,9 @@
 | Espada | 3 | 0 | — |
 | Daga | 2 | 2 | Si usas una carta de Escudo (Escudo o Escudo Rebote), pierdes la Daga: vuelve al Cofre. |
 | Arco | 1 | 3 | — |
-| Hacha | 4 | 3 | Tras atacar con ella quedas **Postrado**: pierdes tu próximo turno completo. |
+| Hacha | 5 | 3 | Tras atacar con ella quedas **Postrado**: pierdes tu próximo turno completo. |
 | Mangual | 1 | 2 | Sus ataques no se pueden bloquear con Escudo ni Escudo Rebote. |
-| Garrote | 2 | 0 | Ignora la armadura (PA). |
+| Garrote | 2 | 0 | Ignora la armadura (PA). Cuando golpea y hace daño, robas 1 carta. |
 
 - **Dado de Armas**: d6 con Espada, Daga, Arco, Hacha, Mangual y Garrote.
 - **Cofre de Armas**: las armas que nadie tiene.
@@ -115,7 +115,7 @@
 | Desarmado | 2 | El arma de un jugador vuelve al Cofre. Después lanzas el Dado de Armas. |
 | Trueque o Robo | 2 | Intercambias tu arma con la de otro jugador. Si no tienes, se la robas. Se puede elegir a alguien sin arma. |
 | Rotación | 1 | Cada jugador pasa su arma al siguiente jugador en orden de turno. **[revisar]** |
-| Reajuste | 1 | Todos los jugadores con más PV que tú quedan desarmados. Única en el mazo. |
+| Reajuste | 1 | Todos los jugadores con más PV que tú quedan desarmados y eliges un arma del Cofre. Única en el mazo. |
 | Sin Camiseta | 2 | Destruye todas las armaduras en juego. |
 | Decidido | 2 | Elige un arma del Cofre y equípala; la pierdes al final del turno. |
 
@@ -138,7 +138,7 @@
 | Piedras | 3 | Quita 1 PV a un jugador (pérdida directa). |
 | Pócima Curativa | 3 | Cura 4 PV. Puedes pasar de 10. |
 | Contagioso | 1 | Pasa todas tus maldiciones a otro jugador. |
-| Pócima de Normalidad | 1 | Pierdes todas tus bendiciones y maldiciones. |
+| Pócima de Normalidad | 1 | Elige a un jugador: pierde todas sus bendiciones y maldiciones. |
 | Regalo del Cielo | 2 | Roba 2 cartas. |
 
 ### Maldición (5)
@@ -187,3 +187,4 @@
 - **v0.2 — 2026-11-27.** Se quita Desarmado (2 copias). No se puede jugar una Armadura si ya tienes una equipada. Regalo del Cielo pasa de 2 a 7 copias. Mazo: 69 cartas.
 - **v0.2.1 — 2026-11-27.** Se quita Rotación (1 copia). Mazo: 68 cartas. Se muestra la versión en el menú de inicio y la cantidad de copias por carta en el Compendio.
 - **v0.3 — 2026-11-28.** Se eliminan las cartas de Ataque: el ataque pasa a ser una fase del turno (Dado → Robo → Jugar carta → Atacar → Final). Lanzar el dado estando armado hace perder la Fase de Ataque (no robo ni jugar carta). Pócima Curativa cura 4 PV, Arco vuelve a 1/3, Hacha baja a 4/3. Vuelven Desarmado (2), Rotación (1) y Regalo del Cielo (2). Nuevas cartas: Determinación, Francotirador y Brincón (tipo Astucia) y Decidido (Evento). Mazo estándar: 58 cartas, personalizable y guardable desde el Compendio.
+- **v0.3.2 — 2026-11-29.** Garrote ahora hace robar 1 carta al golpear y hacer daño (además de ignorar armadura). Hacha vuelve a 5 cercano / 3 lejano. Reajuste ahora también te permite elegir un arma del Cofre. Pócima de Normalidad puede tirarse a cualquier jugador.
