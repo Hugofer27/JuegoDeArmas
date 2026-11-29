@@ -10,7 +10,7 @@ export interface WeaponDef {
   far: number; // daño a lejanos
   text: string;
   ignoresArmor?: boolean; // Garrote
-  drawOnDamage?: boolean; // Garrote: robas 1 carta al golpear y hacer daño
+  drawOnDamage?: number; // Garrote: cantidad de cartas que robas al golpear y hacer daño
   shieldProof?: boolean; // Mangual: no le afectan Escudo ni Escudo Rebote
   prostrateOnAttack?: boolean; // Hacha: quedas Postrado tras atacar
   lostOnShield?: boolean; // Daga: la pierdes si usas una carta de Escudo
@@ -32,7 +32,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Daga',
     icon: '🗡️',
     near: 2,
-    far: 2,
+    far: 3,
     lostOnShield: true,
     text: 'Si usas Escudo o Escudo Rebote, pierdes la Daga.',
   },
@@ -60,10 +60,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Garrote',
     icon: '🪵',
     near: 2,
-    far: 0,
+    far: 1,
     ignoresArmor: true,
-    drawOnDamage: true,
-    text: 'Ignora la armadura. Cuando golpea y hace daño, robas 1 carta.',
+    drawOnDamage: 2,
+    text: 'Ignora la armadura. Cuando golpea y hace daño, robas 2 cartas.',
   },
 };
 

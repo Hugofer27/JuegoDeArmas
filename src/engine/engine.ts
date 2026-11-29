@@ -502,8 +502,10 @@ function runHit(s: GameState, atk: Attack): void {
     s.stats.damageByWeapon[key] = (s.stats.damageByWeapon[key] ?? 0) + dmg;
     loseHp(s, t.id, dmg, atk.label);
     const attacker = s.players[atk.attacker];
-    if (weaponDef(atk.weapon).drawOnDamage && !attacker.eliminated && drawCards(s, atk.attacker, 1) > 0) {
-      log(s, `🪵 ${attacker.name} roba 1 carta por golpear con el Garrote.`, 'weapon');
+    const drawCount = weaponDef(atk.weapon).drawOnDamage ?? 0;
+    if (drawCount > 0 && !attacker.eliminated) {
+      const drawn = drawCards(s, atk.attacker, drawCount);
+      if (drawn > 0) log(s, `🪵 ${attacker.name} roba ${drawn} carta(s) por golpear con el Garrote.`, 'weapon');
     }
   }
 }
