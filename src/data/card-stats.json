@@ -1,190 +1,190 @@
 {
-  "generated": "2026-11-27",
+  "generated": "2026-11-29",
   "games": 1500,
   "players": "2-6",
   "cards": {
-    "ataque_simple": {
-      "uses": 4636,
-      "winRate": 0.3,
-      "expected": 0.257,
-      "playsPerGame": 7.784
+    "determinacion": {
+      "uses": 1695,
+      "winRate": 0.391,
+      "expected": 0.252,
+      "playsPerGame": 1.351
     },
-    "ataque_cercano": {
-      "uses": 3658,
-      "winRate": 0.305,
+    "francotirador": {
+      "uses": 808,
+      "winRate": 0.443,
+      "expected": 0.248,
+      "playsPerGame": 0.569
+    },
+    "brincon": {
+      "uses": 1980,
+      "winRate": 0.395,
       "expected": 0.256,
-      "playsPerGame": 3.992
-    },
-    "ataque_lejano": {
-      "uses": 3006,
-      "winRate": 0.311,
-      "expected": 0.244,
-      "playsPerGame": 3.103
-    },
-    "ataque_doble": {
-      "uses": 3650,
-      "winRate": 0.342,
-      "expected": 0.261,
-      "playsPerGame": 3.8
+      "playsPerGame": 1.585
     },
     "escudo": {
-      "uses": 3461,
-      "winRate": 0.314,
-      "expected": 0.253,
-      "playsPerGame": 3.925
+      "uses": 4214,
+      "winRate": 0.269,
+      "expected": 0.248,
+      "playsPerGame": 5.394
     },
     "esquiva": {
-      "uses": 3581,
-      "winRate": 0.311,
-      "expected": 0.258,
-      "playsPerGame": 4.1
+      "uses": 4122,
+      "winRate": 0.284,
+      "expected": 0.251,
+      "playsPerGame": 4.926
     },
     "escudo_rebote": {
-      "uses": 2227,
-      "winRate": 0.404,
-      "expected": 0.256,
-      "playsPerGame": 1.843
+      "uses": 2230,
+      "winRate": 0.367,
+      "expected": 0.248,
+      "playsPerGame": 1.79
     },
     "contraataque": {
-      "uses": 3000,
-      "winRate": 0.368,
-      "expected": 0.257,
-      "playsPerGame": 2.95
+      "uses": 2327,
+      "winRate": 0.355,
+      "expected": 0.249,
+      "playsPerGame": 1.903
     },
     "desarmado": {
-      "uses": 2165,
-      "winRate": 0.331,
-      "expected": 0.265,
-      "playsPerGame": 1.848
+      "uses": 1281,
+      "winRate": 0.322,
+      "expected": 0.24,
+      "playsPerGame": 0.921
     },
     "trueque": {
-      "uses": 1043,
-      "winRate": 0.393,
-      "expected": 0.266,
-      "playsPerGame": 0.769
+      "uses": 517,
+      "winRate": 0.321,
+      "expected": 0.24,
+      "playsPerGame": 0.358
     },
     "rotacion": {
-      "uses": 448,
-      "winRate": 0.413,
-      "expected": 0.277,
-      "playsPerGame": 0.304
+      "uses": 334,
+      "winRate": 0.404,
+      "expected": 0.252,
+      "playsPerGame": 0.227
     },
     "reajuste": {
-      "uses": 987,
-      "winRate": 0.209,
-      "expected": 0.253,
-      "playsPerGame": 0.685
+      "uses": 732,
+      "winRate": 0.156,
+      "expected": 0.243,
+      "playsPerGame": 0.49
     },
     "sin_camiseta": {
-      "uses": 2031,
-      "winRate": 0.313,
-      "expected": 0.256,
-      "playsPerGame": 1.591
+      "uses": 1226,
+      "winRate": 0.285,
+      "expected": 0.239,
+      "playsPerGame": 0.865
+    },
+    "decidido": {
+      "uses": 381,
+      "winRate": 0.349,
+      "expected": 0.254,
+      "playsPerGame": 0.273
     },
     "armadura_laton": {
-      "uses": 2575,
-      "winRate": 0.362,
-      "expected": 0.267,
-      "playsPerGame": 2.469
+      "uses": 1988,
+      "winRate": 0.363,
+      "expected": 0.253,
+      "playsPerGame": 1.544
     },
     "armadura_acero": {
-      "uses": 2423,
-      "winRate": 0.359,
-      "expected": 0.262,
-      "playsPerGame": 2.084
+      "uses": 1657,
+      "winRate": 0.365,
+      "expected": 0.251,
+      "playsPerGame": 1.215
     },
     "armadura_magica": {
-      "uses": 1581,
-      "winRate": 0.381,
-      "expected": 0.261,
-      "playsPerGame": 1.137
+      "uses": 917,
+      "winRate": 0.391,
+      "expected": 0.249,
+      "playsPerGame": 0.615
     },
     "elixir_de_vida": {
-      "uses": 1443,
-      "winRate": 0.412,
-      "expected": 0.26,
-      "playsPerGame": 1.061
+      "uses": 845,
+      "winRate": 0.348,
+      "expected": 0.25,
+      "playsPerGame": 0.568
     },
     "piedras": {
-      "uses": 2401,
-      "winRate": 0.399,
-      "expected": 0.263,
-      "playsPerGame": 2.407
+      "uses": 1468,
+      "winRate": 0.406,
+      "expected": 0.245,
+      "playsPerGame": 1.141
     },
     "pocima_curativa": {
-      "uses": 3131,
-      "winRate": 0.355,
-      "expected": 0.262,
-      "playsPerGame": 3.412
+      "uses": 2929,
+      "winRate": 0.351,
+      "expected": 0.253,
+      "playsPerGame": 2.637
     },
     "contagioso": {
-      "uses": 1171,
-      "winRate": 0.385,
-      "expected": 0.268,
-      "playsPerGame": 0.826
+      "uses": 2429,
+      "winRate": 0.337,
+      "expected": 0.252,
+      "playsPerGame": 1.976
     },
     "pocima_normalidad": {
-      "uses": 741,
-      "winRate": 0.298,
-      "expected": 0.273,
-      "playsPerGame": 0.515
+      "uses": 1893,
+      "winRate": 0.334,
+      "expected": 0.253,
+      "playsPerGame": 1.489
     },
     "regalo_del_cielo": {
-      "uses": 2053,
-      "winRate": 0.452,
-      "expected": 0.27,
-      "playsPerGame": 1.849
+      "uses": 2757,
+      "winRate": 0.399,
+      "expected": 0.256,
+      "playsPerGame": 2.855
     },
     "fijado": {
-      "uses": 1302,
-      "winRate": 0.336,
-      "expected": 0.27,
-      "playsPerGame": 0.906
+      "uses": 1635,
+      "winRate": 0.339,
+      "expected": 0.254,
+      "playsPerGame": 1.193
     },
     "relegado": {
-      "uses": 1270,
-      "winRate": 0.35,
-      "expected": 0.274,
-      "playsPerGame": 0.871
+      "uses": 2083,
+      "winRate": 0.3,
+      "expected": 0.249,
+      "playsPerGame": 1.605
     },
     "vecino": {
-      "uses": 1184,
-      "winRate": 0.304,
-      "expected": 0.268,
-      "playsPerGame": 0.81
+      "uses": 1509,
+      "winRate": 0.286,
+      "expected": 0.252,
+      "playsPerGame": 1.085
     },
     "debilucho": {
-      "uses": 2167,
-      "winRate": 0.329,
-      "expected": 0.271,
-      "playsPerGame": 1.681
+      "uses": 1652,
+      "winRate": 0.302,
+      "expected": 0.25,
+      "playsPerGame": 1.189
     },
     "super_fuerte": {
-      "uses": 2083,
-      "winRate": 0.394,
-      "expected": 0.275,
-      "playsPerGame": 1.419
+      "uses": 1526,
+      "winRate": 0.415,
+      "expected": 0.26,
+      "playsPerGame": 1.058
     },
     "rompe_escudos": {
-      "uses": 1199,
-      "winRate": 0.588,
-      "expected": 0.279,
-      "playsPerGame": 0.805
+      "uses": 833,
+      "winRate": 0.453,
+      "expected": 0.256,
+      "playsPerGame": 0.557
     },
     "kamikaze": {
-      "uses": 1224,
-      "winRate": 0.484,
-      "expected": 0.273,
-      "playsPerGame": 0.819
+      "uses": 822,
+      "winRate": 0.431,
+      "expected": 0.254,
+      "playsPerGame": 0.551
     }
   },
   "weapons": {
-    "punos": 0.016,
-    "espada": 0.185,
-    "daga": 0.108,
-    "arco": 0.189,
-    "hacha": 0.239,
-    "mangual": 0.213,
-    "garrote": 0.05
+    "punos": 0.015,
+    "espada": 0.146,
+    "daga": 0.118,
+    "arco": 0.152,
+    "hacha": 0.166,
+    "mangual": 0.181,
+    "garrote": 0.222
   }
 }
