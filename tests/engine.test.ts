@@ -315,14 +315,14 @@ describe('turno y armas', () => {
     expect(attacks.map((a) => a.target)).toEqual([2]);
   });
 
-  it('Garrote: al golpear y hacer daño robas 1 carta; si lo bloquean, no', () => {
-    let s = setup(2);
+  it('Garrote: 2 cercano / 1 lejano, al golpear y hacer daño robas 2 cartas; si lo bloquean, no', () => {
+    let s = setup(4);
     arm(s, 0, 'garrote');
     s = applyAction(s, 0, { type: 'skipRoll' });
     expect(s.players[0].hand).toHaveLength(1); // robó 1 en Fase de robo
-    s = attack(s, 1);
-    expect(s.players[1].hp).toBe(8);
-    expect(s.players[0].hand).toHaveLength(2); // robó 1 más por golpear con Garrote
+    s = attack(s, 2); // lejano: 1 de daño
+    expect(s.players[2].hp).toBe(9);
+    expect(s.players[0].hand).toHaveLength(3); // robó 2 más por golpear con Garrote
 
     let b = setup(2);
     arm(b, 0, 'garrote');
@@ -332,6 +332,13 @@ describe('turno y armas', () => {
     b = applyAction(b, 1, { type: 'defend', cardUid: esc });
     expect(b.players[1].hp).toBe(10);
     expect(b.players[0].hand).toHaveLength(1); // no hizo daño, no roba
+  });
+
+  it('Daga: 2 cercano / 3 lejano', () => {
+    let s = setup(4);
+    arm(s, 0, 'daga');
+    s = attack(s, 2);
+    expect(s.players[2].hp).toBe(7);
   });
 
   it('el eliminado devuelve su arma al Cofre', () => {

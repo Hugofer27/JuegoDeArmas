@@ -24,11 +24,11 @@
 |---|---|---|---|
 | Puños | 1 | 0 | Por defecto si no tienes arma. |
 | Espada | 3 | 0 | — |
-| Daga | 2 | 2 | Si usas una carta de Escudo (Escudo o Escudo Rebote), pierdes la Daga: vuelve al Cofre. |
+| Daga | 2 | 3 | Si usas una carta de Escudo (Escudo o Escudo Rebote), pierdes la Daga: vuelve al Cofre. |
 | Arco | 1 | 3 | — |
 | Hacha | 5 | 3 | Tras atacar con ella quedas **Postrado**: pierdes tu próximo turno completo. |
 | Mangual | 1 | 2 | Sus ataques no se pueden bloquear con Escudo ni Escudo Rebote. |
-| Garrote | 2 | 0 | Ignora la armadura (PA). Cuando golpea y hace daño, robas 1 carta. |
+| Garrote | 2 | 1 | Ignora la armadura (PA). Cuando golpea y hace daño, robas 2 cartas. |
 
 - **Dado de Armas**: d6 con Espada, Daga, Arco, Hacha, Mangual y Garrote.
 - **Cofre de Armas**: las armas que nadie tiene.
@@ -188,3 +188,4 @@
 - **v0.2.1 — 2026-11-27.** Se quita Rotación (1 copia). Mazo: 68 cartas. Se muestra la versión en el menú de inicio y la cantidad de copias por carta en el Compendio.
 - **v0.3 — 2026-11-28.** Se eliminan las cartas de Ataque: el ataque pasa a ser una fase del turno (Dado → Robo → Jugar carta → Atacar → Final). Lanzar el dado estando armado hace perder la Fase de Ataque (no robo ni jugar carta). Pócima Curativa cura 4 PV, Arco vuelve a 1/3, Hacha baja a 4/3. Vuelven Desarmado (2), Rotación (1) y Regalo del Cielo (2). Nuevas cartas: Determinación, Francotirador y Brincón (tipo Astucia) y Decidido (Evento). Mazo estándar: 58 cartas, personalizable y guardable desde el Compendio.
 - **v0.3.2 — 2026-11-29.** Garrote ahora hace robar 1 carta al golpear y hacer daño (además de ignorar armadura). Hacha vuelve a 5 cercano / 3 lejano. Reajuste ahora también te permite elegir un arma del Cofre. Pócima de Normalidad puede tirarse a cualquier jugador.
+- **v0.3.3 — 2026-11-29.** Garrote pasa a 2 cercano / 1 lejano y roba 2 cartas al golpear y hacer daño. Daga pasa a 2 cercano / 3 lejano.
