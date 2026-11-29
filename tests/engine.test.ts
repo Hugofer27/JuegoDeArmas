@@ -21,16 +21,16 @@ function attack(s: GameState, target: number): GameState {
 }
 
 describe('mazo', () => {
-  it('tiene 58 cartas con las copias de REGLAS.md', () => {
+  it('tiene 85 cartas con las copias de REGLAS.md', () => {
     const deck = buildDeck();
-    expect(deck).toHaveLength(58);
+    expect(deck).toHaveLength(85);
     const byType: Record<string, number> = {};
     for (const c of deck) byType[getCardDef(c.defId).type] = (byType[getCardDef(c.defId).type] ?? 0) + 1;
-    expect(byType).toEqual({ astucia: 8, defensa: 14, evento: 10, armadura: 6, misterio: 11, maldicion: 5, bendicion: 4 });
+    expect(byType).toEqual({ astucia: 8, defensa: 24, evento: 11, armadura: 6, misterio: 23, maldicion: 9, bendicion: 4 });
     expect(CARDS.find((c) => c.id === 'reajuste')!.copies).toBe(1);
     expect(CARDS.find((c) => c.id === 'desarmado')!.copies).toBe(2);
-    expect(CARDS.find((c) => c.id === 'rotacion')!.copies).toBe(1);
-    expect(CARDS.find((c) => c.id === 'regalo_del_cielo')!.copies).toBe(2);
+    expect(CARDS.find((c) => c.id === 'rotacion')!.copies).toBe(2);
+    expect(CARDS.find((c) => c.id === 'regalo_del_cielo')!.copies).toBe(7);
   });
 
   it('permite crear una partida con baraja personalizada', () => {
@@ -300,7 +300,7 @@ describe('turno y armas', () => {
     s.deck = [];
     s = applyAction(s, 0, { type: 'skipRoll' });
     expect(s.players[0].hand).toHaveLength(1);
-    expect(s.deck.length + s.discard.length).toBe(57);
+    expect(s.deck.length + s.discard.length).toBe(84);
   });
 
   it('Fijado: los ataques en Fase de Ataque tienen que ir a él', () => {
@@ -315,14 +315,14 @@ describe('turno y armas', () => {
     expect(attacks.map((a) => a.target)).toEqual([2]);
   });
 
-  it('Garrote: 2 cercano / 1 lejano, al golpear y hacer daño robas 2 cartas; si lo bloquean, no', () => {
+  it('Garrote: 2 cercano / 1 lejano, al golpear y hacer daño robas 1 carta; si lo bloquean, no', () => {
     let s = setup(4);
     arm(s, 0, 'garrote');
     s = applyAction(s, 0, { type: 'skipRoll' });
     expect(s.players[0].hand).toHaveLength(1); // robó 1 en Fase de robo
     s = attack(s, 2); // lejano: 1 de daño
     expect(s.players[2].hp).toBe(9);
-    expect(s.players[0].hand).toHaveLength(3); // robó 2 más por golpear con Garrote
+    expect(s.players[0].hand).toHaveLength(2); // robó 1 más por golpear con Garrote
 
     let b = setup(2);
     arm(b, 0, 'garrote');
@@ -489,7 +489,7 @@ describe('partidas completas con bots', () => {
         (n, p) => n + p.hand.length + p.curses.length + p.blessings.length + (p.armor ? 1 : 0),
         0,
       );
-      expect(inPlay + s.deck.length + s.discard.length).toBe(58);
+      expect(inPlay + s.deck.length + s.discard.length).toBe(85);
     }
   });
 });

@@ -62,8 +62,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     near: 2,
     far: 1,
     ignoresArmor: true,
-    drawOnDamage: 2,
-    text: 'Ignora la armadura. Cuando golpea y hace daño, robas 2 cartas.',
+    drawOnDamage: 1,
+    text: 'Ignora la armadura. Cuando golpea y hace daño, robas 1 carta.',
   },
 };
 
