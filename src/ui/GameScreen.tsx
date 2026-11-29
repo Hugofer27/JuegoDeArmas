@@ -402,7 +402,9 @@ export function GameScreen({
         : 'Fase Jugar: elige 1 carta, o termina el turno.';
   } else if (prompt.kind === 'chooseWeapon') {
     bannerKind = 'target';
-    banner = 'Decidido: elige un arma del Cofre para usar hasta el final del turno.';
+    banner = prompt.temporary
+      ? 'Decidido: elige un arma del Cofre para usar hasta el final del turno.'
+      : 'Reajuste: elige un arma del Cofre para equiparte.';
   } else if (prompt.kind === 'attack') {
     bannerKind = 'target';
     const buffs = [me.bonusDamage > 0 ? `+${me.bonusDamage} daño` : '', me.sniper ? '×2 lejano' : ''].filter(Boolean);
@@ -608,7 +610,9 @@ export function GameScreen({
         {banner && <div className={`banner${bannerKind ? ` banner--${bannerKind}` : ''}`}>{banner}</div>}
         {prompt?.kind === 'chooseWeapon' && (
           <div className="choose-weapon">
-            <div className="choose-weapon__title">Decidido — elige un arma del Cofre</div>
+            <div className="choose-weapon__title">
+              {prompt.temporary ? 'Decidido — elige un arma del Cofre' : 'Reajuste — elige un arma del Cofre'}
+            </div>
             <div className="choose-weapon__list">
               {prompt.weapons.map((wId) => {
                 const wd = weaponDef(wId);

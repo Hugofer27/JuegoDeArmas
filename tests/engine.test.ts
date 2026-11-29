@@ -243,11 +243,11 @@ describe('defensas', () => {
 });
 
 describe('turno y armas', () => {
-  it('Hacha: pega 4 a cercano y tras atacar pierde su próximo turno', () => {
+  it('Hacha: pega 5 a cercano y tras atacar pierde su próximo turno', () => {
     let s = setup(2);
     arm(s, 0, 'hacha');
     s = attack(s, 1);
-    expect(s.players[1].hp).toBe(6);
+    expect(s.players[1].hp).toBe(5);
     expect(s.players[0].prostrated).toBe(true);
     // turno de P1
     expect(s.turn.player).toBe(1);
@@ -315,6 +315,25 @@ describe('turno y armas', () => {
     expect(attacks.map((a) => a.target)).toEqual([2]);
   });
 
+  it('Garrote: al golpear y hacer daño robas 1 carta; si lo bloquean, no', () => {
+    let s = setup(2);
+    arm(s, 0, 'garrote');
+    s = applyAction(s, 0, { type: 'skipRoll' });
+    expect(s.players[0].hand).toHaveLength(1); // robó 1 en Fase de robo
+    s = attack(s, 1);
+    expect(s.players[1].hp).toBe(8);
+    expect(s.players[0].hand).toHaveLength(2); // robó 1 más por golpear con Garrote
+
+    let b = setup(2);
+    arm(b, 0, 'garrote');
+    const [esc] = give(b, 1, 'escudo');
+    b = applyAction(b, 0, { type: 'skipRoll' });
+    b = attack(b, 1);
+    b = applyAction(b, 1, { type: 'defend', cardUid: esc });
+    expect(b.players[1].hp).toBe(10);
+    expect(b.players[0].hand).toHaveLength(1); // no hizo daño, no roba
+  });
+
   it('el eliminado devuelve su arma al Cofre', () => {
     let s = setup(3);
     arm(s, 0, 'espada');
@@ -327,6 +346,32 @@ describe('turno y armas', () => {
 });
 
 describe('cartas especiales', () => {
+  it('Reajuste: desarma a los que tienen más PV y te deja elegir arma del Cofre permanentemente', () => {
+    let s = setup(3);
+    s.players[0].hp = 6;
+    arm(s, 1, 'espada');
+    arm(s, 2, 'arco');
+    const [r] = give(s, 0, 'reajuste');
+    s = play(s, r);
+    expect(s.players[1].weapon).toBeNull();
+    expect(s.players[2].weapon).toBeNull();
+    expect(s.prompt?.kind).toBe('chooseWeapon');
+    s = applyAction(s, 0, { type: 'chooseWeapon', weapon: 'espada' });
+    expect(s.players[0].weapon).toBe('espada');
+    s = applyAction(s, 0, { type: 'endTurn' });
+    expect(s.players[0].weapon).toBe('espada'); // no se pierde al final del turno
+  });
+
+  it('Pócima de Normalidad puede tirarse a otro jugador', () => {
+    let s = setup(2);
+    curse(s, 1, 'fijado');
+    bless(s, 1, 'super_fuerte');
+    const [p] = give(s, 0, 'pocima_normalidad');
+    s = play(s, p, [1]);
+    expect(s.players[1].curses).toHaveLength(0);
+    expect(s.players[1].blessings).toHaveLength(0);
+  });
+
   it('Decidido: eliges un arma del Cofre, atacas con ella y la pierdes al final del turno', () => {
     let s = setup(2);
     const [d] = give(s, 0, 'decidido');

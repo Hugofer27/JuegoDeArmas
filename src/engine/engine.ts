@@ -300,9 +300,16 @@ export function applyAction(state: GameState, pid: PlayerId, action: Action): Ga
       break;
     case 'chooseWeapon': {
       const wd = weaponDef(action.weapon);
+      const temp = !!(pr as Extract<typeof pr, { kind: 'chooseWeapon' }>).temporary;
       setWeapon(s, pid, action.weapon);
-      s.turn.tempWeapon = true;
-      log(s, `🗝️ ${p.name} toma ${wd.icon} ${wd.name} del Cofre hasta el final del turno.`, 'weapon');
+      if (temp) s.turn.tempWeapon = true;
+      log(
+        s,
+        temp
+          ? `🗝️ ${p.name} toma ${wd.icon} ${wd.name} del Cofre hasta el final del turno.`
+          : `⚖️ ${p.name} toma ${wd.icon} ${wd.name} del Cofre.`,
+        'weapon',
+      );
       break;
     }
     case 'attack':
@@ -494,6 +501,10 @@ function runHit(s: GameState, atk: Attack): void {
     const key = atk.weapon ?? 'punos';
     s.stats.damageByWeapon[key] = (s.stats.damageByWeapon[key] ?? 0) + dmg;
     loseHp(s, t.id, dmg, atk.label);
+    const attacker = s.players[atk.attacker];
+    if (weaponDef(atk.weapon).drawOnDamage && !attacker.eliminated && drawCards(s, atk.attacker, 1) > 0) {
+      log(s, `🪵 ${attacker.name} roba 1 carta por golpear con el Garrote.`, 'weapon');
+    }
   }
 }
 

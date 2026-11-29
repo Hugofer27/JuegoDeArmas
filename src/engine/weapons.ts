@@ -10,6 +10,7 @@ export interface WeaponDef {
   far: number; // daño a lejanos
   text: string;
   ignoresArmor?: boolean; // Garrote
+  drawOnDamage?: boolean; // Garrote: robas 1 carta al golpear y hacer daño
   shieldProof?: boolean; // Mangual: no le afectan Escudo ni Escudo Rebote
   prostrateOnAttack?: boolean; // Hacha: quedas Postrado tras atacar
   lostOnShield?: boolean; // Daga: la pierdes si usas una carta de Escudo
@@ -40,7 +41,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     id: 'hacha',
     name: 'Hacha',
     icon: '🪓',
-    near: 4,
+    near: 5,
     far: 3,
     prostrateOnAttack: true,
     text: 'Tras atacar con ella quedas Postrado (pierdes tu próximo turno).',
@@ -61,7 +62,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     near: 2,
     far: 0,
     ignoresArmor: true,
-    text: 'Ignora la armadura.',
+    drawOnDamage: true,
+    text: 'Ignora la armadura. Cuando golpea y hace daño, robas 1 carta.',
   },
 };
 

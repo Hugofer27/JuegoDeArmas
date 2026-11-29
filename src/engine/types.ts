@@ -75,7 +75,7 @@ export type Task =
 export type Prompt =
   | { kind: 'weapon'; player: PlayerId }
   | { kind: 'play'; player: PlayerId }
-  | { kind: 'chooseWeapon'; player: PlayerId; weapons: WeaponId[] }
+  | { kind: 'chooseWeapon'; player: PlayerId; weapons: WeaponId[]; temporary?: boolean }
   | { kind: 'attack'; player: PlayerId; remaining: number }
   | { kind: 'defend'; player: PlayerId; attack: Attack }
   | { kind: 'discard'; player: PlayerId; count: number };

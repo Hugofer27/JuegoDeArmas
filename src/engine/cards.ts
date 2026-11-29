@@ -227,13 +227,15 @@ export const CARDS: CardDef[] = [
     type: 'evento',
     copies: 1,
     icon: '⚖️',
-    text: 'Todos los jugadores con más PV que tú quedan desarmados. (Única en el mazo)',
+    text: 'Todos los jugadores con más PV que tú quedan desarmados y eliges un arma del Cofre. (Única en el mazo)',
     target: 'none',
     play: (s, pid) => {
       const me = P(s, pid);
       const hit = alive(s).filter((q) => q.hp > me.hp && q.weapon);
       for (const q of hit) setWeapon(s, q.id, null);
       log(s, hit.length ? `Quedan desarmados: ${hit.map((q) => q.name).join(', ')}.` : 'Nadie queda desarmado.', 'weapon');
+      const avail = chestWeapons(s);
+      if (avail.length > 0) s.prompt = { kind: 'chooseWeapon', player: pid, weapons: avail, temporary: false };
     },
   },
   {
@@ -260,7 +262,7 @@ export const CARDS: CardDef[] = [
     target: 'self',
     canPlay: (s) => chestWeapons(s).length > 0,
     play: (s, pid) => {
-      s.prompt = { kind: 'chooseWeapon', player: pid, weapons: chestWeapons(s) };
+      s.prompt = { kind: 'chooseWeapon', player: pid, weapons: chestWeapons(s), temporary: true };
     },
   },
 
@@ -342,12 +344,12 @@ export const CARDS: CardDef[] = [
     type: 'misterio',
     copies: 1,
     icon: '🫗',
-    text: 'Pierdes todas tus bendiciones y maldiciones.',
-    target: 'self',
-    play: (s, pid) => {
-      const me = P(s, pid);
-      for (const c of [...me.curses, ...me.blessings]) removeStatus(s, me, c.defId);
-      log(s, `${me.name} vuelve a la normalidad.`, 'card');
+    text: 'Elige a un jugador: pierde todas sus bendiciones y maldiciones.',
+    target: 'anyPlayer',
+    play: (s, _pid, [t]) => {
+      const target = P(s, t);
+      for (const c of [...target.curses, ...target.blessings]) removeStatus(s, target, c.defId);
+      log(s, `${target.name} vuelve a la normalidad.`, 'card');
     },
   },
   {
