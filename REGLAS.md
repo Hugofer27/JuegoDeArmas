@@ -1,4 +1,4 @@
-# Juego de Armas: Desarmado — Reglas v0.3
+# Juego de Armas: Desarmado — Reglas v0.4
 
 > **Fuente única de verdad de la versión digital.** Si el código y este archivo no coinciden, uno de los dos tiene un bug: se corrige y se anota en el historial (al final).
 >
@@ -41,7 +41,7 @@
    - sale el arma que ya tienes: no pasa nada;
    - el arma está en el Cofre: la equipas;
    - el arma la tiene otro jugador: se la robas (él queda con Puños).
-   - Si ya tenías un arma al lanzar, **pierdes tu Fase de Ataque** de este turno (pero sí robas y sí puedes jugar 1 carta). Sin arma, lanzar es gratis.
+   - Lanzar el dado es **gratis en cada turno** (no pierdes ninguna fase aunque ya tengas arma), pero es opcional: puedes conservar tu arma actual.
 3. **Fase de robo.** Robas 1 carta.
 4. **Fase de jugar carta (opcional).** Juegas 1 carta de cualquier tipo excepto Defensa. Armadura, Maldición y Bendición cuentan como tu carta del turno.
 5. **Fase de atacar (opcional).** Atacas a 1 rival con tu arma actual (o Puños). Con **Brincón**, puedes realizar 2 ataques este turno. Si hay un rival **Fijado**, debes atacarlo a él.
@@ -190,3 +190,4 @@
 - **v0.3.2 — 2026-11-29.** Garrote ahora hace robar 1 carta al golpear y hacer daño (además de ignorar armadura). Hacha vuelve a 5 cercano / 3 lejano. Reajuste ahora también te permite elegir un arma del Cofre. Pócima de Normalidad puede tirarse a cualquier jugador.
 - **v0.3.3 — 2026-11-29.** Garrote pasa a 2 cercano / 1 lejano y roba 2 cartas al golpear y hacer daño. Daga pasa a 2 cercano / 3 lejano.
 - **v0.3.4 — 2026-11-29.** Garrote baja su robo al golpear y hacer daño de 2 cartas a 1 carta (mantiene 2 cercano / 1 lejano e ignora armadura). Se adopta la configuración de Test 2 (85 cartas) como baraja estándar y se recalculan las estadísticas del Compendio.
+- **v0.4.0 — 2026-11-29.** El lanzamiento del Dado de Armas al inicio del turno pasa a ser gratis en todos los turnos (pero sigue siendo opcional): ya no se pierde la Fase de Ataque al lanzar estando armado. Los bots evalúan el valor esperado de lanzar el dado frente a quedarse con su arma actual.

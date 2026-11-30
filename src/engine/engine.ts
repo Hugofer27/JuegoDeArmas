@@ -280,10 +280,6 @@ export function applyAction(state: GameState, pid: PlayerId, action: Action): Ga
 
   switch (action.type) {
     case 'roll':
-      if (p.weapon) {
-        s.turn.canAttack = false;
-        log(s, `${p.name} lanza el dado estando armado: pierde su Fase de Ataque.`, 'weapon');
-      }
       rollWeapon(s, pid);
       drawCards(s, pid, 1);
       s.turn.phase = 'play';

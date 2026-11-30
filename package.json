@@ -1,7 +1,7 @@
 {
   "name": "juego-de-armas-desarmado",
   "private": true,
-  "version": "0.3.4",
+  "version": "0.4.0",
   "type": "module",
   "description": "Versión digital del juego de cartas Juego de Armas: Desarmado",
   "scripts": {
