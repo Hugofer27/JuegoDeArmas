@@ -25,6 +25,7 @@ import {
   log,
   makeAttack,
   applyAttackPenalty,
+  opponents,
   proximity,
   queueTask,
   removeStatus,
@@ -231,7 +232,7 @@ export const CARDS: CardDef[] = [
     type: 'evento',
     copies: 1,
     icon: '⚖️',
-    text: 'Todos con más PV que tú quedan desarmados, todos descartan 1 carta al azar y eliges un arma del Cofre. (Única en el mazo)',
+    text: 'Todos con más PV que tú quedan desarmados, los demás descartan 1 carta al azar y eliges un arma del Cofre. (Única en el mazo)',
     target: 'none',
     play: (s, pid) => {
       const me = P(s, pid);
@@ -239,7 +240,7 @@ export const CARDS: CardDef[] = [
       for (const q of hit) setWeapon(s, q.id, null);
       log(s, hit.length ? `Quedan desarmados: ${hit.map((q) => q.name).join(', ')}.` : 'Nadie queda desarmado.', 'weapon');
       const discarded: string[] = [];
-      for (const q of alive(s)) {
+      for (const q of opponents(s, pid)) {
         if (discardRandomCard(s, q.id)) discarded.push(q.name);
       }
       if (discarded.length) log(s, `Descartan 1 carta al azar: ${discarded.join(', ')}.`, 'card');

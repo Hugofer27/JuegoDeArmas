@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from 'react';
 import { audio } from './audio/audio';
 import { characterOf, SEAT_COLORS } from './components';
+import { LangToggle, translateError, useT } from './i18n';
 import { Sprite } from './pixel/Sprite';
 import { roomLink, useRoom, type GuestLink, type HostRoom, type LobbySeat } from '../net/room';
 
@@ -10,6 +11,7 @@ const NAME_KEY = 'armas.name';
 export const savedName = () => localStorage.getItem(NAME_KEY) || '';
 
 function SeatList({ seats, total }: { seats: LobbySeat[]; total: number }) {
+  const { t } = useT();
   return (
     <div className="lobby__seats">
       {Array.from({ length: total }, (_, i) => {
@@ -18,7 +20,9 @@ function SeatList({ seats, total }: { seats: LobbySeat[]; total: number }) {
           <div key={i} className={`lobby__seat${s ? '' : ' is-bot'}`} style={{ '--seat': SEAT_COLORS[i] } as CSSProperties}>
             <Sprite name={characterOf(i)} scale={3} className={s ? 'idle' : ''} />
             <span className="lobby__name">{s ? s.name : `Bot ${i + 1}`}</span>
-            <span className="lobby__kind">{s ? (s.kind === 'host' ? 'Anfitrión' : s.connected ? 'Conectado' : 'Desconectado') : 'Bot'}</span>
+            <span className="lobby__kind">
+              {s ? (s.kind === 'host' ? t.hostRole : s.connected ? t.connected : t.disconnected) : t.bot}
+            </span>
           </div>
         );
       })}
@@ -30,6 +34,7 @@ function SeatList({ seats, total }: { seats: LobbySeat[]; total: number }) {
 
 export function HostLobby({ room, onStart, onExit }: { room: HostRoom; onStart: (total: number) => void; onExit: () => void }) {
   useRoom(room);
+  const { lang, t } = useT();
   const [total, setTotal] = useState(4);
   const [copied, setCopied] = useState(false);
   const humans = room.lobby.length;
@@ -43,39 +48,42 @@ export function HostLobby({ room, onStart, onExit }: { room: HostRoom; onStart: 
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt('Copia este link:', link);
+      window.prompt(t.copyLinkPrompt, link);
     }
   };
 
   return (
     <div className="setup">
       <div className="setup__panel lobby">
-        <h1 className="title title--small">Sala online</h1>
-        {room.status === 'opening' && <p className="setup__sub">Abriendo la sala…</p>}
+        <div className="setup__lang">
+          <LangToggle />
+        </div>
+        <h1 className="title title--small">{t.onlineRoom}</h1>
+        {room.status === 'opening' && <p className="setup__sub">{t.openingRoom}</p>}
         {room.status === 'error' && (
           <>
-            <p className="lobby__error">{room.error}</p>
+            <p className="lobby__error">{translateError(room.error, lang)}</p>
             <button className="btn" onClick={onExit}>
-              Volver
+              {t.back}
             </button>
           </>
         )}
         {room.status === 'open' && (
           <>
             <div className="lobby__code">
-              <span>Código</span>
+              <span>{t.code}</span>
               <b>{room.code}</b>
             </div>
-            <p className="setup__sub">Mándale este link a tus amigos. Al abrirlo entran directo a la sala.</p>
+            <p className="setup__sub">{t.shareLinkHint}</p>
             <div className="lobby__link">
-              <input value={link} readOnly onFocus={(e) => e.target.select()} aria-label="Link de la sala" />
+              <input value={link} readOnly onFocus={(e) => e.target.select()} aria-label={t.roomLinkAria} />
               <button className="btn btn--small btn--gold" onClick={copy}>
-                {copied ? '¡Copiado!' : 'Copiar link'}
+                {copied ? t.copied : t.copyLink}
               </button>
             </div>
 
             <div className="setup__field">
-              <span className="setup__label">Luchadores</span>
+              <span className="setup__label">{t.fighters}</span>
               <div className="seg">
                 {[2, 3, 4, 5, 6].map((n) => (
                   <button
@@ -94,8 +102,8 @@ export function HostLobby({ room, onStart, onExit }: { room: HostRoom; onStart: 
             </div>
             <SeatList seats={room.lobby} total={count} />
             <p className="setup__hint">
-              {humans === 1 ? 'Esperando invitados… ' : `${humans - 1} invitado(s) en la sala. `}
-              Los asientos libres los juegan bots.
+              {humans === 1 ? t.waitingGuests : t.guestsInRoom(humans - 1)}
+              {t.botsFillSeats}
             </p>
             <div className="setup__go">
               <button
@@ -106,10 +114,10 @@ export function HostLobby({ room, onStart, onExit }: { room: HostRoom; onStart: 
                   onStart(count);
                 }}
               >
-                ¡A la riña!
+                {t.playLocal}
               </button>
               <button className="btn btn--small" onClick={onExit}>
-                Cerrar sala
+                {t.closeRoom}
               </button>
             </div>
           </>
@@ -122,9 +130,10 @@ export function HostLobby({ room, onStart, onExit }: { room: HostRoom; onStart: 
 // ------------------------------------------------------------------ invitado
 
 export function JoinScreen({ code, onJoin, onExit }: { code: string; onJoin: (name: string) => void; onExit: () => void }) {
+  const { t } = useT();
   const [name, setName] = useState(savedName());
   const go = () => {
-    const n = name.trim() || 'Invitado';
+    const n = name.trim() || t.guestDefault;
     localStorage.setItem(NAME_KEY, n);
     audio.unlock();
     audio.play('click');
@@ -133,28 +142,31 @@ export function JoinScreen({ code, onJoin, onExit }: { code: string; onJoin: (na
   return (
     <div className="setup">
       <div className="setup__panel lobby">
-        <h1 className="title title--small">Te invitaron a una riña</h1>
+        <div className="setup__lang">
+          <LangToggle />
+        </div>
+        <h1 className="title title--small">{t.invitedTitle}</h1>
         <div className="lobby__code">
-          <span>Sala</span>
+          <span>{t.room}</span>
           <b>{code}</b>
         </div>
         <label className="lobby__namefield">
-          <span className="setup__label">Tu nombre</span>
+          <span className="setup__label">{t.yourName}</span>
           <input
             value={name}
             maxLength={14}
             autoFocus
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && go()}
-            placeholder="Ej. Mario"
+            placeholder={t.namePlaceholder}
           />
         </label>
         <div className="setup__go">
           <button className="btn btn--big btn--gold" onClick={go}>
-            Entrar
+            {t.join}
           </button>
           <button className="btn btn--small" onClick={onExit}>
-            Ir al menú
+            {t.goMenu}
           </button>
         </div>
       </div>
@@ -164,22 +176,26 @@ export function JoinScreen({ code, onJoin, onExit }: { code: string; onJoin: (na
 
 export function GuestLobby({ link, onExit }: { link: GuestLink; onExit: () => void }) {
   useRoom(link);
-  const host = link.seats[0]?.name ?? 'el anfitrión';
+  const { lang, t } = useT();
+  const host = link.seats[0]?.name ?? t.hostDefault;
   return (
     <div className="setup">
       <div className="setup__panel lobby">
-        <h1 className="title title--small">Sala {link.code}</h1>
-        {link.status === 'connecting' && <p className="setup__sub">Entrando a la sala…</p>}
-        {(link.status === 'error' || link.status === 'closed') && <p className="lobby__error">{link.error}</p>}
+        <div className="setup__lang">
+          <LangToggle />
+        </div>
+        <h1 className="title title--small">{t.roomCode(link.code)}</h1>
+        {link.status === 'connecting' && <p className="setup__sub">{t.joiningRoom}</p>}
+        {(link.status === 'error' || link.status === 'closed') && <p className="lobby__error">{translateError(link.error, lang)}</p>}
         {link.status === 'lobby' && (
           <>
-            <p className="setup__sub">Estás dentro. Esperando a que {host} empiece la partida.</p>
+            <p className="setup__sub">{t.waitingHost(host)}</p>
             <SeatList seats={link.seats} total={Math.max(link.seats.length, 2)} />
           </>
         )}
         <div className="setup__go">
           <button className="btn btn--small" onClick={onExit}>
-            Salir
+            {t.leave}
           </button>
         </div>
       </div>

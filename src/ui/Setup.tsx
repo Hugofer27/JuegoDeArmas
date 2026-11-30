@@ -5,6 +5,7 @@ import { audio } from './audio/audio';
 import { characterOf, SEAT_COLORS } from './components';
 import { Sprite } from './pixel/Sprite';
 import { countDeckTotal, defaultCounts, setActiveDeck, useDecks } from './decks';
+import { LangToggle, useT } from './i18n';
 import { updateSettings, useSettings } from './settings';
 
 export interface MatchConfig {
@@ -47,6 +48,7 @@ export function Setup({
 }) {
   const saved = load();
   const settings = useSettings();
+  const { t } = useT();
   const deckStore = useDecks();
   const [count, setCount] = useState(saved.count);
   const [seats, setSeats] = useState<SeatForm[]>(saved.seats);
@@ -69,10 +71,10 @@ export function Setup({
     audio.unlock();
     audio.play('turnYou');
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, seats, dev }));
-    const players = seats.slice(0, count).map((s, i) => ({ name: s.name.trim() || `Jugador ${i + 1}`, isBot: s.isBot }));
+    const players = seats.slice(0, count).map((s, i) => ({ name: s.name.trim() || t.playerDefault(i + 1), isBot: s.isBot }));
     onStart({
       id: Date.now(),
-      setup: { players, seed: seed.trim() ? Number(seed) : undefined, deckCounts: activeDeck?.counts },
+      setup: { players, seed: seed.trim() ? Number(seed) : undefined, shuffleSeats: true, deckCounts: activeDeck?.counts },
       dev,
     });
   };
@@ -80,18 +82,21 @@ export function Setup({
   return (
     <div className="setup">
       <div className="setup__panel">
+        <div className="setup__lang">
+          <LangToggle />
+        </div>
         <div className="logo">
           <Sprite name="hacha" scale={5} className="logo__l" />
           <div>
-            <h1 className="title">Juego de Armas</h1>
-            <div className="title__sub">Desarmado</div>
+            <h1 className="title">{t.gameTitle}</h1>
+            <div className="title__sub">{t.gameSub}</div>
           </div>
           <Sprite name="espada" scale={5} className="logo__r" />
         </div>
-        <p className="setup__sub">Riña de taberna para 2 a 6. Último en pie gana.</p>
+        <p className="setup__sub">{t.setupSub}</p>
 
         <div className="setup__field">
-          <span className="setup__label">Luchadores</span>
+          <span className="setup__label">{t.fighters}</span>
           <div className="seg">
             {[2, 3, 4, 5, 6].map((n) => (
               <button
@@ -112,7 +117,7 @@ export function Setup({
           {seats.slice(0, count).map((s, i) => (
             <div key={i} className="setup__seat" style={{ '--seat': SEAT_COLORS[i] } as CSSProperties}>
               <Sprite name={characterOf(i)} scale={3} className="idle" />
-              <input value={s.name} onChange={(e) => update(i, { name: e.target.value })} maxLength={14} aria-label={`Nombre del asiento ${i + 1}`} />
+              <input value={s.name} onChange={(e) => update(i, { name: e.target.value })} maxLength={14} aria-label={t.seatNameAria(i + 1)} />
               <div className="seg seg--small">
                 <button
                   className={!s.isBot ? 'is-on' : ''}
@@ -121,7 +126,7 @@ export function Setup({
                     update(i, { isBot: false });
                   }}
                 >
-                  Humano
+                  {t.human}
                 </button>
                 <button
                   className={s.isBot ? 'is-on' : ''}
@@ -130,16 +135,16 @@ export function Setup({
                     update(i, { isBot: true });
                   }}
                 >
-                  Bot
+                  {t.bot}
                 </button>
               </div>
             </div>
           ))}
         </div>
-        <p className="setup__hint">Varios humanos comparten la pantalla: la mano se tapa al cambiar de jugador.</p>
+        <p className="setup__hint">{t.setupHint}</p>
 
         <div className="setup__field">
-          <span className="setup__label">Baraja</span>
+          <span className="setup__label">{t.deck}</span>
           <div className="setup__deck">
             <select
               className="setup__select"
@@ -148,14 +153,19 @@ export function Setup({
                 tap();
                 setActiveDeck(e.target.value || null);
               }}
-              aria-label="Baraja para jugar"
+              aria-label={t.deckAria}
             >
-              <option value="">Estándar ({standardTotal} cartas)</option>
-              {deckStore.decks.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} ({countDeckTotal(d.counts)} cartas)
-                </option>
-              ))}
+              <option value="">
+                {t.standard} ({standardTotal} {t.cards(standardTotal)})
+              </option>
+              {deckStore.decks.map((d) => {
+                const n = countDeckTotal(d.counts);
+                return (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({n} {t.cards(n)})
+                  </option>
+                );
+              })}
             </select>
             <button
               className="btn btn--small"
@@ -164,18 +174,14 @@ export function Setup({
                 onCompendium();
               }}
             >
-              Personalizar
+              {t.customize}
             </button>
           </div>
         </div>
-        {deckTooSmall && (
-          <p className="setup__warn">
-            Esta baraja solo tiene {deckTotal} cartas; necesitas al menos {count * 5} para {count} luchadores.
-          </p>
-        )}
+        {deckTooSmall && <p className="setup__warn">{t.deckTooSmall(deckTotal, count * 5, count)}</p>}
 
         <div className="setup__field">
-          <span className="setup__label">Ritmo</span>
+          <span className="setup__label">{t.pace}</span>
           <div className="seg">
             <button
               className={settings.speed === 'cine' ? 'is-on' : ''}
@@ -184,7 +190,7 @@ export function Setup({
                 updateSettings({ speed: 'cine' });
               }}
             >
-              <Sprite name="cine" scale={2} /> Cinemático
+              <Sprite name="cine" scale={2} /> {t.cinematic}
             </button>
             <button
               className={settings.speed === 'rapido' ? 'is-on' : ''}
@@ -193,7 +199,7 @@ export function Setup({
                 updateSettings({ speed: 'rapido' });
               }}
             >
-              <Sprite name="rayo" scale={2} /> Rápido
+              <Sprite name="rayo" scale={2} /> {t.fast}
             </button>
           </div>
         </div>
@@ -201,22 +207,22 @@ export function Setup({
         <div className="setup__row">
           <label className="check">
             <input type="checkbox" checked={dev} onChange={(e) => setDev(e.target.checked)} />
-            Modo dev (dar cartas, fijar PV, deshacer)
+            {t.devMode}
           </label>
           <input
             className="setup__seed"
-            placeholder="Semilla (opcional)"
+            placeholder={t.seedPlaceholder}
             value={seed}
             onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))}
-            aria-label="Semilla"
+            aria-label={t.seedAria}
           />
         </div>
 
         <div className="setup__go">
           <div className="setup__modes">
             <button className="btn btn--big btn--gold" onClick={start} disabled={deckTooSmall}>
-              ¡A la riña!
-              <small>en esta pantalla</small>
+              {t.playLocal}
+              <small>{t.playLocalSub}</small>
             </button>
             <button
               className="btn btn--big"
@@ -224,11 +230,11 @@ export function Setup({
               onClick={() => {
                 tap();
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, seats, dev }));
-                onOnline(seats[0].name.trim() || 'Anfitrión', dev, activeDeck?.counts);
+                onOnline(seats[0].name.trim() || t.hostDefault, dev, activeDeck?.counts);
               }}
             >
-              Jugar online
-              <small>crea una sala y comparte el link</small>
+              {t.playOnline}
+              <small>{t.playOnlineSub}</small>
             </button>
           </div>
           <div className="setup__links">
@@ -239,7 +245,7 @@ export function Setup({
                 onCompendium();
               }}
             >
-              Compendio de cartas
+              {t.compendium}
             </button>
             <button
               className="btn btn--small"
@@ -248,12 +254,12 @@ export function Setup({
                 onGallery();
               }}
             >
-              Ver arte
+              {t.viewArt}
             </button>
           </div>
         </div>
       </div>
-      <div className="setup__version" aria-label={`Versión ${pkg.version}`}>
+      <div className="setup__version" aria-label={`v${pkg.version}`}>
         v{pkg.version}
       </div>
     </div>

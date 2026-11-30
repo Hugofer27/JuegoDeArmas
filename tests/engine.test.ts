@@ -384,7 +384,7 @@ describe('cartas especiales', () => {
     expect(s.players[0].weapon).not.toBeNull(); // lanzó el dado
   });
 
-  it('Reajuste: desarma a los de más PV, todos descartan 1 carta al azar y eliges arma del Cofre', () => {
+  it('Reajuste: desarma a los de más PV, solo los demás descartan 1 carta al azar y eliges arma del Cofre', () => {
     let s = setup(3);
     s.players[0].hp = 6;
     arm(s, 1, 'espada');
@@ -395,7 +395,7 @@ describe('cartas especiales', () => {
     s = play(s, r);
     expect(s.players[1].weapon).toBeNull();
     expect(s.players[2].weapon).toBeNull();
-    expect(s.players[0].hand).toHaveLength(0); // tenía 1 tras robar en Fase robo y descartó 1
+    expect(s.players[0].hand).toHaveLength(1); // quien activa Reajuste NO descarta (conserva la que robó en Fase robo)
     expect(s.players[1].hand).toHaveLength(1); // descartó 1 de 2
     expect(s.players[2].hand).toHaveLength(0); // descartó 1 de 1
     expect(s.prompt?.kind).toBe('chooseWeapon');
@@ -403,6 +403,18 @@ describe('cartas especiales', () => {
     expect(s.players[0].weapon).toBe('espada');
     s = applyAction(s, 0, { type: 'endTurn' });
     expect(s.players[0].weapon).toBe('espada'); // no se pierde al final del turno
+  });
+
+  it('shuffleSeats aleatoriza posiciones al inicio de forma determinista y mantiene ids 0..n-1', () => {
+    const players = ['Ana', 'Beto', 'Ceci', 'Dani', 'Ema', 'Fede'].map((name, i) => ({ name, isBot: i > 0 }));
+    const a = createGame({ players, seed: 42, shuffleSeats: true });
+    const b = createGame({ players, seed: 42, shuffleSeats: true });
+    const c = createGame({ players, seed: 99, shuffleSeats: true });
+    expect(a.players.map((p) => p.id)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(a.players.map((p) => p.name)).toEqual(b.players.map((p) => p.name));
+    expect(a.players.map((p) => p.name)).not.toEqual(players.map((p) => p.name));
+    expect(a.players.map((p) => p.name)).not.toEqual(c.players.map((p) => p.name));
+    expect(a.players.filter((p) => !p.isBot).map((p) => p.name)).toEqual(['Ana']);
   });
 
   it('Pócima de Normalidad puede tirarse a otro jugador', () => {

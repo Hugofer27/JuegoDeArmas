@@ -1,4 +1,4 @@
-// Capa de efectos encima de todo: proyectiles, números, chispas, carteles.
+// Capa de efectos encima de todo: proyectiles, números, chispas, carteles y dado 3D.
 // Cada efecto vive unos milisegundos y se borra solo.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -26,7 +26,18 @@ export type Effect =
   | { id: number; kind: 'text'; at: Pt; text: string; tone: string; dur: number }
   | { id: number; kind: 'burst'; at: Pt; particles: Particle[]; dur: number }
   | { id: number; kind: 'pop'; at: Pt; sprite: string; scale: number; anim: string; dur: number }
-  | { id: number; kind: 'die'; at: Pt; result: WeaponId; dur: number };
+  | {
+      id: number;
+      kind: 'die';
+      at: Pt;
+      result: WeaponId;
+      weaponLabel: string;
+      weaponDmg: string;
+      badge?: string;
+      tone: 'new' | 'steal' | 'same';
+      roller: string;
+      dur: number;
+    };
 
 type NewEffect = Effect extends infer E ? (E extends Effect ? Omit<E, 'id'> : never) : never;
 
@@ -60,13 +71,16 @@ function vars(o: Record<string, string | number>): CSSProperties {
   return o as unknown as CSSProperties;
 }
 
-/** Dado que gira mostrando caras al azar y cae en el resultado. */
+/** Dado de Armas: cae en arco, rebota en la mesa rotando caras con desaceleración y revela el resultado. */
 function DieRoll({ e }: { e: Extract<Effect, { kind: 'die' }> }) {
-  const [face, setFace] = useState<string>(WEAPON_DIE[0]);
+  const [face, setFace] = useState<WeaponId>(() => WEAPON_DIE[Math.floor(Math.random() * WEAPON_DIE.length)]);
+  const [flipTick, setFlipTick] = useState(0);
   const [landed, setLanded] = useState(false);
   const started = useRef(Date.now());
+  const prevFace = useRef<WeaponId>(face);
+
   useEffect(() => {
-    const landAt = e.dur * 0.62;
+    const landAt = Math.round(e.dur * 0.58);
     let t: number;
     const tick = () => {
       const el = Date.now() - started.current;
@@ -75,18 +89,48 @@ function DieRoll({ e }: { e: Extract<Effect, { kind: 'die' }> }) {
         setLanded(true);
         return;
       }
-      setFace(WEAPON_DIE[Math.floor(Math.random() * WEAPON_DIE.length)]);
-      t = window.setTimeout(tick, 55 + (el / landAt) * 110);
+      const choices = WEAPON_DIE.filter((w) => w !== prevFace.current);
+      const next = choices[Math.floor(Math.random() * choices.length)];
+      prevFace.current = next;
+      setFace(next);
+      setFlipTick((n) => n + 1);
+      const p = Math.min(1, el / landAt);
+      const delay = 46 + p * p * 140;
+      t = window.setTimeout(tick, delay);
     };
     tick();
     return () => window.clearTimeout(t);
   }, [e.dur, e.result]);
+
+  const landMs = Math.round(e.dur * 0.58);
   return (
     <div
-      className={`fx-die${landed ? ' is-landed' : ''}`}
-      style={vars({ left: `${e.at.x}px`, top: `${e.at.y}px`, '--d': `${e.dur}ms` })}
+      className={`fx-die-stage fx-die-stage--${e.tone}${landed ? ' is-landed' : ''}`}
+      style={vars({ left: `${e.at.x}px`, top: `${e.at.y}px`, '--d': `${e.dur}ms`, '--land': `${landMs}ms` })}
     >
-      <Sprite name={face} scale={4} />
+      <div className="fx-die-stage__glow" />
+      <div className="fx-die-stage__shadow" />
+      {landed && <div className="fx-die-stage__ring" />}
+      <div className="fx-die-stage__roller">{e.roller}</div>
+      <div className="fx-die-stage__body">
+        <div className={`fx-die-cube${landed ? ' is-landed' : ''}`} data-flip={flipTick % 2}>
+          <span className="fx-die-cube__pip fx-die-cube__pip--tl" />
+          <span className="fx-die-cube__pip fx-die-cube__pip--tr" />
+          <span className="fx-die-cube__pip fx-die-cube__pip--bl" />
+          <span className="fx-die-cube__pip fx-die-cube__pip--br" />
+          <div className="fx-die-cube__face">
+            <Sprite name={face} scale={5} />
+          </div>
+        </div>
+      </div>
+      {landed && (
+        <div className={`fx-die-card fx-die-card--${e.tone}`}>
+          <div className="fx-die-card__name">
+            {e.weaponLabel} <span>{e.weaponDmg}</span>
+          </div>
+          {e.badge && <div className="fx-die-card__badge">{e.badge}</div>}
+        </div>
+      )}
     </div>
   );
 }

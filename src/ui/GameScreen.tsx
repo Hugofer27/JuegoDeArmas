@@ -15,10 +15,32 @@ import {
   type WeaponId,
 } from '../engine';
 import { audio } from './audio/audio';
-import { CardView, Center, characterOf, LogPanel, MyBoard, Seat, SEAT_COLORS, type CardLook, type TipSide } from './components';
+import {
+  CardView,
+  Center,
+  characterOf,
+  LogPanel,
+  MyBoard,
+  Seat,
+  SEAT_COLORS,
+  SeatDetails,
+  type CardLook,
+  type TipSide,
+} from './components';
 import { DevPanel } from './DevPanel';
 import { shownPlayers, useDirector } from './fx/director';
 import { FxLayer, makeBurst, useEffects, type Pt } from './fx/FxLayer';
+import {
+  attackLabel,
+  cardName,
+  LangToggle,
+  proxLabel,
+  songName,
+  translateError,
+  translateReason,
+  useT,
+  weaponName,
+} from './i18n';
 import { Sprite } from './pixel/Sprite';
 import { PALETTE } from './pixel/sprites';
 import { Scene } from './Scene';
@@ -45,13 +67,18 @@ export function GameScreen({
   const guestLink = net.kind === 'guest' ? net.link : null;
   useRoom(guestLink);
   const settings = useSettings();
+  const { lang, t } = useT();
   const [paused, setPaused] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [inspected, setInspected] = useState<PlayerId | null>(null);
   const [winW, setWinW] = useState(() => window.innerWidth);
   useEffect(() => {
     const onResize = () => setWinW(window.innerWidth);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+  const isMobile = winW <= 820;
+
   const { state: s, dispatch, setState, undo, canUndo, error, setError } = useMatch(
     config,
     { botDelay: settings.speed === 'cine' ? 420 : 110, paused },
@@ -62,8 +89,14 @@ export function GameScreen({
   const humans = useMemo(() => s.players.filter((p) => !p.isBot).map((p) => p.id), [s.players]);
   const actor = currentActor(s);
   const [revealed, setRevealed] = useState<PlayerId | null>(humans.length === 1 ? humans[0] : null);
-  // Online cada uno ve su asiento (anfitrión = 0). Local: el humano que tiene la pantalla.
-  const viewer: PlayerId = guestLink ? guestLink.seat : net.kind === 'host' ? 0 : humans.length === 0 ? 0 : (revealed ?? humans[0]);
+  // Online cada uno ve su asiento (anfitrión = hostSeat). Local: el humano que tiene la pantalla.
+  const viewer: PlayerId = guestLink
+    ? guestLink.seat
+    : net.kind === 'host'
+      ? net.room.hostSeat
+      : humans.length === 0
+        ? 0
+        : (revealed ?? humans[0]);
 
   // ---------------------------------------------------------------- anclas en pantalla
   const anchors = useRef(new Map<string, HTMLElement>());
@@ -96,13 +129,13 @@ export function GameScreen({
       switch (fx.kind) {
         case 'turn': {
           const you = fx.player === viewer && !who.isBot;
-          add({ kind: 'banner', text: you ? '¡Tu turno!' : `Turno de ${who.name}`, sprite: characterOf(fx.player), you, dur: d });
+          add({ kind: 'banner', text: you ? t.yourTurnFx : t.turnOfFx(who.name), sprite: characterOf(fx.player), you, dur: d });
           audio.play(you ? 'turnYou' : 'turnOther');
           break;
         }
         case 'skip':
           add({ kind: 'pop', at: above, sprite: 'estrella', scale: 4, anim: 'spin', dur: d });
-          add({ kind: 'text', at: above, text: 'Pierde el turno', tone: 'info', dur: d });
+          add({ kind: 'text', at: above, text: t.loseTurnFx, tone: 'info', dur: d });
           audio.play('dizzy');
           break;
         case 'card':
@@ -140,7 +173,7 @@ export function GameScreen({
           break;
         case 'armor':
           add({ kind: 'pop', at, sprite: 'escudito', scale: 5, anim: 'pop', dur: d });
-          add({ kind: 'text', at: above, text: `-${fx.amount} PA`, tone: 'armor', dur: 1000 });
+          add({ kind: 'text', at: above, text: `-${fx.amount} ${t.apUnit}`, tone: 'armor', dur: 1000 });
           audio.play('armor');
           break;
         case 'armorBreak':
@@ -150,45 +183,63 @@ export function GameScreen({
           break;
         case 'armorUp':
           add({ kind: 'pop', at, sprite: fx.defId ?? 'escudito', scale: 4, anim: 'drop', dur: d });
-          add({ kind: 'text', at: above, text: `+${fx.after} PA`, tone: 'armor', dur: 1100 });
+          add({ kind: 'text', at: above, text: `+${fx.after} ${t.apUnit}`, tone: 'armor', dur: 1100 });
           audio.play('armorUp');
           break;
         case 'block': {
-          // el arma del atacante rebota contra el escudo
           if (fx.target !== undefined) {
             const from = pt(`p${fx.target}`);
             const back = { x: at.x + (from.x - at.x) * 0.3, y: at.y - 70 };
-            add({ kind: 'projectile', sprite: s.players[fx.target].weapon ?? 'punos', from: at, to: back, dur: Math.round(d * 0.7), arc: 60, spin: true });
+            add({
+              kind: 'projectile',
+              sprite: s.players[fx.target].weapon ?? 'punos',
+              from: at,
+              to: back,
+              dur: Math.round(d * 0.7),
+              arc: 60,
+              spin: true,
+            });
           }
           add({ kind: 'pop', at, sprite: 'escudo', scale: 5, anim: 'pop', dur: d });
           add({ kind: 'burst', at, particles: makeBurst([C.y, C.w, C.o], 14, 80), dur: 600 });
-          add({ kind: 'text', at: above, text: '¡Bloqueo!', tone: 'block', dur: 1100 });
+          add({ kind: 'text', at: above, text: t.blockFx, tone: 'block', dur: 1100 });
           audio.play('block');
           break;
         }
         case 'dodge':
-          add({ kind: 'text', at: above, text: '¡Esquiva!', tone: 'info', dur: 1000 });
+          add({ kind: 'text', at: above, text: t.dodgeFx, tone: 'info', dur: 1000 });
           audio.play('dodge');
           break;
         case 'roll': {
-          const dieAt = pt('die');
-          const land = Math.round(d * 0.62);
-          add({ kind: 'die', at: dieAt, result: fx.weapon!, dur: d });
+          const tableAt = pt('table', -10);
+          const land = Math.round(d * 0.58);
+          const wd = weaponDef(fx.weapon!);
+          const tone: 'new' | 'steal' | 'same' =
+            fx.prev === fx.weapon ? 'same' : fx.from !== undefined ? 'steal' : 'new';
+          const badge =
+            tone === 'same' ? t.alreadyHadFx : tone === 'steal' ? t.stolenFx : undefined;
+          add({
+            kind: 'die',
+            at: tableAt,
+            result: fx.weapon!,
+            weaponLabel: weaponName(fx.weapon!, lang),
+            weaponDmg: `${wd.near}/${wd.far}`,
+            badge,
+            tone,
+            roller: who.name,
+            dur: d,
+          });
           audio.play('roll', { duration: land / 1000 });
           window.setTimeout(() => {
             setShownRoll({ player: fx.player, weapon: fx.weapon! });
-            const from = fx.from !== undefined ? pt(`p${fx.from}`) : dieAt;
+            const burstColors =
+              tone === 'steal' ? [C.r, C.y, C.w, C.o] : tone === 'same' ? [C.G, C.g, C.d] : [C.y, C.w, C.o, C.Y];
+            add({ kind: 'burst', at: tableAt, particles: makeBurst(burstColors, 16, 95), dur: 700 });
+            const from = fx.from !== undefined ? pt(`p${fx.from}`) : tableAt;
             if (fx.prev !== fx.weapon) {
-              add({ kind: 'projectile', sprite: fx.weapon!, from, to: pt(`p${fx.player}`), dur: d - land, arc: 70, spin: false });
+              add({ kind: 'projectile', sprite: fx.weapon!, from, to: pt(`p${fx.player}`), dur: Math.max(240, d - land), arc: 75, spin: false });
             }
-            add({
-              kind: 'text',
-              at: { x: dieAt.x, y: dieAt.y - 60 },
-              text: fx.prev === fx.weapon ? 'Ya la tenía' : fx.from !== undefined ? '¡Robada!' : weaponDef(fx.weapon!).name,
-              tone: fx.from !== undefined ? 'dmg' : 'gold',
-              dur: 1000,
-            });
-            audio.play(fx.prev === fx.weapon ? 'lose' : fx.from !== undefined ? 'steal' : 'pickup');
+            audio.play(tone === 'same' ? 'lose' : tone === 'steal' ? 'steal' : 'pickup');
           }, land);
           break;
         }
@@ -210,24 +261,24 @@ export function GameScreen({
             particles: makeBurst(fx.curse ? [C.E, C.V, C.e] : [C.y, C.w, C.Y], 12, 65),
             dur: 800,
           });
-          add({ kind: 'text', at: above, text: def.name, tone: fx.curse ? 'curse' : 'bless', dur: 1200 });
+          add({ kind: 'text', at: above, text: cardName(def.id, lang), tone: fx.curse ? 'curse' : 'bless', dur: 1200 });
           audio.play(fx.curse ? 'curse' : 'bless');
           break;
         }
         case 'prostrate':
           add({ kind: 'pop', at: above, sprite: 'estrella', scale: 4, anim: 'spin', dur: d });
-          add({ kind: 'text', at: above, text: '¡Postrado!', tone: 'gold', dur: 1000 });
+          add({ kind: 'text', at: above, text: t.prostratedFx, tone: 'gold', dur: 1000 });
           audio.play('dizzy');
           break;
         case 'death':
           add({ kind: 'pop', at, sprite: 'lapida', scale: 5, anim: 'slam', dur: d });
           add({ kind: 'burst', at, particles: makeBurst([C.G, C.d, C.w, C.m], 18, 100), dur: 900 });
-          add({ kind: 'text', at: above, text: '¡Eliminado!', tone: 'dmg-big', dur: 1500 });
+          add({ kind: 'text', at: above, text: t.eliminatedFx, tone: 'dmg-big', dur: 1500 });
           audio.play('death');
           break;
       }
     },
-    [fxItems.add, pt, s.players, viewer],
+    [fxItems.add, pt, s.players, viewer, lang, t],
   );
 
   const director = useDirector(s, settings.speed, viewer, onFx);
@@ -249,10 +300,10 @@ export function GameScreen({
     const total = shown.length;
     const alive = shown.filter((p) => !p.eliminated);
     const lowest = alive.length ? Math.min(...alive.map((p) => p.hp)) : 0;
-    let t = total <= 2 ? 0.15 : ((total - alive.length) / (total - 2)) * 0.5;
-    if (alive.length <= 2) t = Math.max(t, total <= 2 ? 0.2 : 0.55);
-    t += lowest <= 2 ? 0.45 : lowest <= 4 ? 0.25 : lowest <= 6 ? 0.1 : 0;
-    audio.setTension(t);
+    let tension = total <= 2 ? 0.15 : ((total - alive.length) / (total - 2)) * 0.5;
+    if (alive.length <= 2) tension = Math.max(tension, total <= 2 ? 0.2 : 0.55);
+    tension += lowest <= 2 ? 0.45 : lowest <= 4 ? 0.25 : lowest <= 6 ? 0.1 : 0;
+    audio.setTension(tension);
   }, [shown]);
 
   const ended = !!s.result && !busy;
@@ -291,12 +342,13 @@ export function GameScreen({
   useEffect(() => {
     if (!error) return;
     audio.play('error');
-    const t = setTimeout(() => setError(null), 3200);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setError(null), 3200);
+    return () => clearTimeout(timer);
   }, [error, setError]);
 
   const act = (a: Parameters<typeof dispatch>[1]) => {
     audio.play('click');
+    setInspected(null);
     dispatch(viewer, a);
   };
 
@@ -365,59 +417,57 @@ export function GameScreen({
     if (prompt?.kind === 'attack') return new Set(attackTargets(s, viewer));
     if (mode.kind === 'rebound') return new Set(defenseTargets(s, viewer));
     if (mode.kind === 'card' && selectedDef && !needsConfirm)
-      return new Set(cardTargets(s, viewer, selectedDef).filter((t) => !mode.picks.includes(t)));
+      return new Set(cardTargets(s, viewer, selectedDef).filter((target) => !mode.picks.includes(target)));
     return new Set<PlayerId>();
   }, [prompt, mode, s, viewer, selectedDef, needsConfirm]);
 
-  const onTarget = (t: PlayerId) => {
-    if (!targetSet.has(t)) return;
-    if (prompt?.kind === 'attack') return act({ type: 'attack', target: t });
-    if (mode.kind === 'rebound') return act({ type: 'defend', cardUid: mode.uid, target: t });
-    if (mode.kind !== 'card' || !selectedDef) return;
-    act({ type: 'play', cardUid: mode.uid, targets: [t] });
+  const onTarget = (target: PlayerId) => {
+    if (targetSet.has(target)) {
+      if (prompt?.kind === 'attack') return act({ type: 'attack', target });
+      if (mode.kind === 'rebound') return act({ type: 'defend', cardUid: mode.uid, target });
+      if (mode.kind !== 'card' || !selectedDef) return;
+      act({ type: 'play', cardUid: mode.uid, targets: [target] });
+      return;
+    }
+    if (isMobile && target !== viewer && !shown[target]?.eliminated) {
+      audio.play('click');
+      setInspected((cur) => (cur === target ? null : target));
+    }
   };
 
   // ---------------------------------------------------------------- textos de ayuda
   let banner = '';
   let bannerKind = '';
-  if (s.result) banner = busy ? '' : s.result.reason;
+  if (s.result) banner = busy ? '' : translateReason(s.result.reason, lang);
   else if (busy) banner = '';
   else if (!prompt) {
     const who = actor !== null ? s.players[actor] : null;
-    if (meShown.eliminated && !me.isBot) banner = 'Quedaste fuera. Mirando la riña…';
-    else if (who && s.prompt?.kind === 'defend') banner = `${who.name} decide si se defiende…`;
-    else banner = `Turno de ${s.players[s.turn.player].name}`;
-  } else if (prompt.kind === 'weapon')
-    banner = 'Fase Arma: lanzar el dado es gratis en cada turno (opcional).';
+    if (meShown.eliminated && !me.isBot) banner = t.spectating;
+    else if (who && s.prompt?.kind === 'defend') banner = t.decidingDefense(who.name);
+    else banner = t.turnOfBanner(s.players[s.turn.player].name);
+  } else if (prompt.kind === 'weapon') banner = t.weaponPhaseBanner;
   else if (prompt.kind === 'play') {
     if (mode.kind === 'card' && selectedDef) {
       bannerKind = 'target';
-      if (needsConfirm) banner = `¿Jugar ${selectedDef.name}? Toca la carta otra vez o "Jugar".`;
-      else banner = `${selectedDef.name}: elige a quién.`;
-    } else
-      banner = s.turn.canAttack
-        ? 'Fase Jugar: elige 1 carta, o pasa a la Fase de Ataque.'
-        : 'Fase Jugar: elige 1 carta, o termina el turno.';
+      const cname = cardName(selectedDef.id, lang);
+      if (needsConfirm) banner = t.confirmPlayBanner(cname);
+      else banner = t.pickTargetBanner(cname);
+    } else banner = s.turn.canAttack ? t.playPhaseCanAttack : t.playPhaseNoAttack;
   } else if (prompt.kind === 'chooseWeapon') {
     bannerKind = 'target';
-    banner = prompt.temporary
-      ? 'Decidido: elige un arma del Cofre para usar hasta el final del turno.'
-      : 'Reajuste: elige un arma del Cofre para equiparte.';
+    banner = prompt.temporary ? t.chooseWeaponTempBanner : t.chooseWeaponPermBanner;
   } else if (prompt.kind === 'chooseDiscard') {
     bannerKind = 'target';
-    banner = 'Decidido: elige 1 carta del descarte para agregarla a tu mano.';
+    banner = t.chooseDiscardBanner;
   } else if (prompt.kind === 'attack') {
     bannerKind = 'target';
-    const buffs = [me.bonusDamage > 0 ? `+${me.bonusDamage} daño` : '', me.sniper ? '×2 lejano' : ''].filter(Boolean);
+    const buffs = [me.bonusDamage > 0 ? t.bonusDmgShort(me.bonusDamage) : '', me.sniper ? t.sniperShort : ''].filter(Boolean);
     const buffNote = buffs.length ? ` (${buffs.join(', ')})` : '';
-    banner =
-      prompt.remaining > 1
-        ? `Fase de Ataque (${prompt.remaining} ataques)${buffNote}: elige un rival para atacar, o termina el turno.`
-        : `Fase de Ataque${buffNote}: elige un rival para atacar, o termina el turno.`;
-  } else if (prompt.kind === 'discard') banner = `Tienes más de 7 cartas: descarta ${prompt.count}.`;
+    banner = prompt.remaining > 1 ? t.attackPhaseMulti(prompt.remaining, buffNote) : t.attackPhaseSingle(buffNote);
+  } else if (prompt.kind === 'discard') banner = t.discardBanner(prompt.count);
   else if (prompt.kind === 'defend' && mode.kind === 'rebound') {
     bannerKind = 'target';
-    banner = 'Escudo Rebote: elige a quién le rebota el golpe.';
+    banner = t.reboundBanner;
   }
 
   const defendInfo = (() => {
@@ -425,9 +475,9 @@ export function GameScreen({
     const atk = prompt.attack;
     const expected = atk.ignoresArmor || !me.armor ? atk.damage : Math.max(0, atk.damage - me.armor.pa);
     const notes: string[] = [];
-    if (atk.shieldProof) notes.push('Mangual: Escudo y Escudo Rebote no sirven');
-    if (atk.unblockable) notes.push('Rompe Escudos: solo puedes esquivar');
-    if (atk.ignoresArmor) notes.push('Garrote: ignora tu armadura');
+    if (atk.shieldProof) notes.push(t.flailNote);
+    if (atk.unblockable) notes.push(t.shieldbreakerNote);
+    if (atk.ignoresArmor) notes.push(t.ignoresArmorNote);
     return { atk, expected, notes };
   })();
 
@@ -476,56 +526,44 @@ export function GameScreen({
     return { left: `${50 + 37 * Math.cos(ang)}%`, top: `${55 + 41 * Math.sin(ang)}%`, ...lungeStyle(pid) };
   };
 
+  // Orden horario de rivales a partir del jugador actual (izquierda -> arriba -> derecha)
+  const orderedOpponents = useMemo(() => {
+    const list = [];
+    for (let k = 1; k < n; k++) {
+      const pid = (viewer + k) % n;
+      list.push(shown[pid]);
+    }
+    return list;
+  }, [shown, viewer, n]);
+
   const fan = me.hand.length;
-  // el abanico usa el ancho libre entre los bordes y la columna de botones
   const span = Math.max(260, winW - (winW <= 1350 ? 250 : 310) - 2 * 200 - 156);
   const spread = Math.min(122, span / Math.max(fan - 1, 1));
   const danger = !meShown.eliminated && meShown.hp > 0 && meShown.hp <= 3 && !me.isBot;
   const winner = s.result?.winner ?? null;
+  const inspectedPlayer = inspected !== null && !shown[inspected]?.eliminated ? shown[inspected] : null;
 
   return (
-    <div className={`game${shake}`}>
+    <div className={`game${shake}${isMobile ? ' game--mobile' : ''}`}>
       <Scene arenaRef={arenaRef} />
       {danger && <div className="danger" />}
 
       <main className="arena" ref={arenaRef}>
-        <div className="torch torch--l">
-          <Sprite name="llama_a" scale={3} className="torch__flame torch__flame--a" />
-          <Sprite name="llama_b" scale={3} className="torch__flame torch__flame--b" />
-          <Sprite name="antorcha" scale={3} />
-        </div>
-        <div className="torch torch--r">
-          <Sprite name="llama_b" scale={3} className="torch__flame torch__flame--a" />
-          <Sprite name="llama_a" scale={3} className="torch__flame torch__flame--b" />
-          <Sprite name="antorcha" scale={3} />
-        </div>
+        {!isMobile && (
+          <>
+            <div className="torch torch--l">
+              <Sprite name="llama_a" scale={3} className="torch__flame torch__flame--a" />
+              <Sprite name="llama_b" scale={3} className="torch__flame torch__flame--b" />
+              <Sprite name="antorcha" scale={3} />
+            </div>
+            <div className="torch torch--r">
+              <Sprite name="llama_b" scale={3} className="torch__flame torch__flame--a" />
+              <Sprite name="llama_a" scale={3} className="torch__flame torch__flame--b" />
+              <Sprite name="antorcha" scale={3} />
+            </div>
+          </>
+        )}
         <div className="table-anchor" ref={anchorRef('table')} />
-        <Center
-          s={s}
-          players={shown}
-          roll={shownRoll}
-          rolling={current?.kind === 'roll'}
-          chestRef={anchorRef('chest')}
-          dieRef={anchorRef('die')}
-        />
-        {shown
-          .filter((p) => p.id !== viewer)
-          .map((p) => (
-            <Seat
-              key={p.id}
-              s={s}
-              p={p}
-              viewer={viewer}
-              style={seatStyle(p.id)}
-              targetable={targetSet.has(p.id)}
-              picked={mode.kind === 'card' && mode.picks.includes(p.id)}
-              onClick={() => onTarget(p.id)}
-              reveal={reveal}
-              fxClass={fxClassFor(p.id)}
-              anchorRef={anchorRef(`p${p.id}`)}
-              tipSide={tipSide(p.id)}
-            />
-          ))}
 
         <div className="topbar">
           <button
@@ -535,24 +573,37 @@ export function GameScreen({
               onExit();
             }}
           >
-            Menú
+            {t.menu}
           </button>
-          <span className="topbar__turn">Turno {s.turn.number}</span>
-          {net.kind === 'host' && <span className="topbar__room">Sala {net.room.code}</span>}
-          {net.kind === 'guest' && <span className="topbar__room">Sala {net.link.code}</span>}
+          <span className="topbar__turn">{t.turnN(s.turn.number)}</span>
+          {net.kind === 'host' && <span className="topbar__room">{t.roomCode(net.room.code)}</span>}
+          {net.kind === 'guest' && <span className="topbar__room">{t.roomCode(net.link.code)}</span>}
         </div>
 
         <div className="hud">
-          <div className="seg seg--hud" role="group" aria-label="Ritmo de animación">
+          {isMobile && (
+            <button
+              className={`hud__btn hud__btn--text${logOpen ? ' is-active' : ''}`}
+              onClick={() => {
+                audio.play('click');
+                setLogOpen((v) => !v);
+              }}
+              title={t.chronicle}
+            >
+              {t.chronicle}
+            </button>
+          )}
+          <LangToggle compact />
+          <div className="seg seg--hud" role="group" aria-label={t.paceGroupAria}>
             <button
               className={settings.speed === 'cine' ? 'is-on' : ''}
               onClick={() => {
                 audio.play('click');
                 updateSettings({ speed: 'cine' });
               }}
-              title="Animaciones completas"
+              title={t.cineTitle}
             >
-              <Sprite name="cine" scale={2} /> Cine
+              <Sprite name="cine" scale={2} /> {!isMobile && t.cineShort}
             </button>
             <button
               className={settings.speed === 'rapido' ? 'is-on' : ''}
@@ -560,9 +611,9 @@ export function GameScreen({
                 audio.play('click');
                 updateSettings({ speed: 'rapido' });
               }}
-              title="Animaciones cortas para probar rápido"
+              title={t.fastTitle}
             >
-              <Sprite name="rayo" scale={2} /> Rápido
+              <Sprite name="rayo" scale={2} /> {!isMobile && t.fast}
             </button>
           </div>
           <button
@@ -571,7 +622,7 @@ export function GameScreen({
               audio.unlock();
               updateSettings({ music: !settings.music });
             }}
-            title={settings.music ? `Música: ${audio.songName}. Clic para silenciar` : 'Activar música'}
+            title={settings.music ? t.musicOnTitle(songName(audio.songName, lang)) : t.musicOffTitle}
             aria-pressed={settings.music}
           >
             <Sprite name="nota" scale={2} />
@@ -583,13 +634,79 @@ export function GameScreen({
               updateSettings({ sfx: !settings.sfx });
               audio.play('click');
             }}
-            title={settings.sfx ? 'Silenciar efectos' : 'Activar efectos'}
+            title={settings.sfx ? t.sfxOnTitle : t.sfxOffTitle}
             aria-pressed={settings.sfx}
           >
             <Sprite name="parlante" scale={2} />
           </button>
         </div>
-        {busy && <div className="skiphint">Espacio: saltar animación</div>}
+        {busy && (
+          <button type="button" className="skiphint" onClick={() => director.skip()}>
+            {t.skipHint}
+          </button>
+        )}
+
+        {isMobile ? (
+          <div className="mobile-arena-stack">
+            <div className={`mobile-opponents mobile-opponents--n${Math.min(5, orderedOpponents.length)}`}>
+              {orderedOpponents.map((p) => (
+                <Seat
+                  key={p.id}
+                  s={s}
+                  p={p}
+                  viewer={viewer}
+                  style={lungeStyle(p.id)}
+                  targetable={targetSet.has(p.id)}
+                  picked={mode.kind === 'card' && mode.picks.includes(p.id)}
+                  onClick={() => onTarget(p.id)}
+                  reveal={reveal}
+                  fxClass={fxClassFor(p.id)}
+                  anchorRef={anchorRef(`p${p.id}`)}
+                  tipSide="below"
+                  mobile
+                />
+              ))}
+            </div>
+            <Center
+              s={s}
+              players={shown}
+              roll={shownRoll}
+              rolling={current?.kind === 'roll'}
+              chestRef={anchorRef('chest')}
+              dieRef={anchorRef('die')}
+              mobile
+            />
+          </div>
+        ) : (
+          <>
+            <Center
+              s={s}
+              players={shown}
+              roll={shownRoll}
+              rolling={current?.kind === 'roll'}
+              chestRef={anchorRef('chest')}
+              dieRef={anchorRef('die')}
+            />
+            {shown
+              .filter((p) => p.id !== viewer)
+              .map((p) => (
+                <Seat
+                  key={p.id}
+                  s={s}
+                  p={p}
+                  viewer={viewer}
+                  style={seatStyle(p.id)}
+                  targetable={targetSet.has(p.id)}
+                  picked={mode.kind === 'card' && mode.picks.includes(p.id)}
+                  onClick={() => onTarget(p.id)}
+                  reveal={reveal}
+                  fxClass={fxClassFor(p.id)}
+                  anchorRef={anchorRef(`p${p.id}`)}
+                  tipSide={tipSide(p.id)}
+                />
+              ))}
+          </>
+        )}
 
         {config.dev && net.kind !== 'guest' && (
           <DevPanel
@@ -612,7 +729,7 @@ export function GameScreen({
         {prompt?.kind === 'chooseWeapon' && (
           <div className="choose-weapon">
             <div className="choose-weapon__title">
-              {prompt.temporary ? 'Decidido — elige un arma del Cofre' : 'Reajuste — elige un arma del Cofre'}
+              {prompt.temporary ? t.chooseWeaponTempTitle : t.chooseWeaponPermTitle}
             </div>
             <div className="choose-weapon__list">
               {prompt.weapons.map((wId) => {
@@ -624,7 +741,7 @@ export function GameScreen({
                     onClick={() => act({ type: 'chooseWeapon', weapon: wId })}
                   >
                     <Sprite name={wId} scale={3} />
-                    <span>{wd.name}</span>
+                    <span>{weaponName(wId, lang)}</span>
                     <small>
                       {wd.near}/{wd.far}
                     </small>
@@ -634,78 +751,80 @@ export function GameScreen({
             </div>
           </div>
         )}
-        {prompt?.kind === 'chooseDiscard' && (() => {
-          const allowed = new Set(prompt.cardUids);
-          const grouped: { uid: string; defId: string; count: number }[] = [];
-          const byDef = new Map<string, { uid: string; defId: string; count: number }>();
-          for (const c of s.discard) {
-            if (!allowed.has(c.uid)) continue;
-            const prev = byDef.get(c.defId);
-            if (prev) prev.count += 1;
-            else {
-              const item = { uid: c.uid, defId: c.defId, count: 1 };
-              byDef.set(c.defId, item);
-              grouped.push(item);
+        {prompt?.kind === 'chooseDiscard' &&
+          (() => {
+            const allowed = new Set(prompt.cardUids);
+            const grouped: { uid: string; defId: string; count: number }[] = [];
+            const byDef = new Map<string, { uid: string; defId: string; count: number }>();
+            for (const c of s.discard) {
+              if (!allowed.has(c.uid)) continue;
+              const prev = byDef.get(c.defId);
+              if (prev) prev.count += 1;
+              else {
+                const item = { uid: c.uid, defId: c.defId, count: 1 };
+                byDef.set(c.defId, item);
+                grouped.push(item);
+              }
             }
-          }
-          return (
-            <div className="choose-discard">
-              <div className="choose-weapon__title">Decidido — elige 1 carta del descarte</div>
-              <div className="choose-discard__grid">
-                {grouped.map((item) => (
-                  <div key={item.uid} className="choose-discard__item">
-                    {item.count > 1 && <span className="choose-discard__qty">×{item.count}</span>}
-                    <CardView
-                      defId={item.defId}
-                      look="playable"
-                      onClick={() => act({ type: 'chooseDiscard', cardUid: item.uid })}
-                    />
-                  </div>
-                ))}
+            return (
+              <div className="choose-discard">
+                <div className="choose-weapon__title">{t.chooseDiscardTitle}</div>
+                <div className="choose-discard__grid">
+                  {grouped.map((item) => (
+                    <div key={item.uid} className="choose-discard__item">
+                      {item.count > 1 && <span className="choose-discard__qty">×{item.count}</span>}
+                      <CardView
+                        defId={item.defId}
+                        look="playable"
+                        onClick={() => act({ type: 'chooseDiscard', cardUid: item.uid })}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
         {defendInfo && (
           <div className="defend">
             <div className="defend__title">
               <Sprite name={characterOf(defendInfo.atk.attacker)} scale={3} />
-              <span>{s.players[defendInfo.atk.attacker].name} te ataca</span>
+              <span>{t.attacksYou(s.players[defendInfo.atk.attacker].name)}</span>
             </div>
             <div className="defend__detail">
-              {defendInfo.atk.label} · <Sprite name={defendInfo.atk.weapon ?? 'punos'} scale={2} /> {weaponDef(defendInfo.atk.weapon).name} ·{' '}
-              {defendInfo.atk.proximity}
+              {attackLabel(defendInfo.atk.label, lang)} · <Sprite name={defendInfo.atk.weapon ?? 'punos'} scale={2} />{' '}
+              {weaponName(defendInfo.atk.weapon, lang)} · {proxLabel(defendInfo.atk.proximity, lang)}
             </div>
             <div className="defend__dmg">
-              {defendInfo.atk.damage} de daño
-              {defendInfo.expected !== defendInfo.atk.damage && <small> ({defendInfo.expected} tras tu armadura)</small>}
+              {t.damageAmt(defendInfo.atk.damage)}
+              {defendInfo.expected !== defendInfo.atk.damage && <small>{t.afterArmor(defendInfo.expected)}</small>}
             </div>
-            {defendInfo.notes.map((t) => (
-              <div key={t} className="defend__note">
-                {t}
+            {defendInfo.notes.map((note) => (
+              <div key={note} className="defend__note">
+                {note}
               </div>
             ))}
-            <div className="defend__hint">
-              {defenses.size ? 'Toca una defensa que brille, o recibe el golpe.' : 'No tienes defensas que sirvan.'}
-            </div>
+            <div className="defend__hint">{defenses.size ? t.defendHintHas : t.defendHintNone}</div>
           </div>
         )}
       </main>
 
-      <LogPanel s={s} />
+      {isMobile && logOpen && <div className="side-backdrop" onClick={() => setLogOpen(false)} />}
+      <LogPanel s={s} mobileOpen={logOpen} onClose={isMobile ? () => setLogOpen(false) : undefined} />
 
       <section className="bottom">
         <div className="myboard-wrap" style={lungeStyle(viewer)}>
-        <MyBoard
-          s={s}
-          p={meShown}
-          targetable={targetSet.has(viewer)}
-          onClick={() => onTarget(viewer)}
-          fxClass={fxClassFor(viewer)}
-          anchorRef={anchorRef(`p${viewer}`)}
-        />
+          <MyBoard
+            s={s}
+            p={meShown}
+            targetable={targetSet.has(viewer)}
+            onClick={() => onTarget(viewer)}
+            fxClass={fxClassFor(viewer)}
+            anchorRef={anchorRef(`p${viewer}`)}
+            mobile={isMobile}
+          />
         </div>
-        <div className="hand">
+
+        <div className={`hand${isMobile ? ' hand--mobile' : ''}`}>
           {!needsCurtain &&
             me.hand.map((c, i) => {
               const off = i - (fan - 1) / 2;
@@ -715,12 +834,14 @@ export function GameScreen({
                   key={c.uid}
                   className={`hand__slot${look === 'selected' ? ' is-selected' : ''}`}
                   style={
-                    {
-                      '--x': `${off * spread}px`,
-                      '--y': `${Math.abs(off) ** 1.6 * 5}px`,
-                      '--rot': `${off * 3.5}deg`,
-                      zIndex: i + 1,
-                    } as CSSProperties
+                    isMobile
+                      ? undefined
+                      : ({
+                          '--x': `${off * spread}px`,
+                          '--y': `${Math.abs(off) ** 1.6 * 5}px`,
+                          '--rot': `${off * 3.5}deg`,
+                          zIndex: i + 1,
+                        } as CSSProperties)
                   }
                 >
                   <CardView
@@ -732,18 +853,18 @@ export function GameScreen({
                 </div>
               );
             })}
-          {me.hand.length === 0 && !meShown.eliminated && <div className="hand__empty">Sin cartas</div>}
+          {me.hand.length === 0 && !meShown.eliminated && <div className="hand__empty">{t.noCards}</div>}
         </div>
 
         <div className="actions">
           {prompt?.kind === 'weapon' && (
             <>
               <button className="btn btn--gold" onClick={() => act({ type: 'roll' })}>
-                Lanzar dado
-                <small>gratis</small>
+                {t.rollDie}
+                <small>{t.free}</small>
               </button>
               <button className="btn" onClick={() => act({ type: 'skipRoll' })}>
-                No lanzar
+                {t.skipRoll}
               </button>
             </>
           )}
@@ -751,34 +872,34 @@ export function GameScreen({
             (needsConfirm ? (
               <>
                 <button className="btn btn--gold" onClick={confirmPlay}>
-                  Jugar {selectedDef!.name}
+                  {t.playCardBtn(cardName(selectedDef!.id, lang))}
                 </button>
                 <button className="btn" onClick={() => setMode({ kind: 'idle' })}>
-                  Cancelar
+                  {t.cancel}
                 </button>
               </>
             ) : mode.kind === 'card' ? (
               <button className="btn" onClick={() => setMode({ kind: 'idle' })}>
-                Cancelar
+                {t.cancel}
               </button>
             ) : (
               <button className="btn btn--end" onClick={() => act({ type: 'skipPlay' })}>
-                {s.turn.canAttack ? 'Pasar a atacar' : 'Terminar turno'}
+                {s.turn.canAttack ? t.goToAttack : t.endTurn}
               </button>
             ))}
           {prompt?.kind === 'attack' && (
             <button className="btn btn--end" onClick={() => act({ type: 'endTurn' })}>
-              Terminar turno
+              {t.endTurn}
             </button>
           )}
           {prompt?.kind === 'defend' &&
             (mode.kind === 'rebound' ? (
               <button className="btn" onClick={() => setMode({ kind: 'idle' })}>
-                Cancelar
+                {t.cancel}
               </button>
             ) : (
               <button className="btn btn--danger" onClick={() => act({ type: 'noDefense' })}>
-                Recibir golpe
+                {t.takeHit}
               </button>
             ))}
           {prompt?.kind === 'discard' && (
@@ -787,21 +908,36 @@ export function GameScreen({
               disabled={discardSel.length !== prompt.count}
               onClick={() => act({ type: 'discard', cardUids: discardSel })}
             >
-              Descartar ({discardSel.length}/{prompt.count})
+              {t.discardBtn(discardSel.length, prompt.count)}
             </button>
           )}
         </div>
       </section>
 
       <FxLayer items={fxItems.items} />
-      {error && <div className="toast">{error}</div>}
+      {error && <div className="toast">{translateError(error, lang)}</div>}
+
+      {isMobile && inspectedPlayer && (
+        <div className="overlay overlay--light" onClick={() => setInspected(null)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <SeatDetails
+              s={s}
+              p={inspectedPlayer}
+              viewer={viewer}
+              side="below"
+              modal
+              onClose={() => setInspected(null)}
+            />
+          </div>
+        </div>
+      )}
 
       {needsCurtain && actor !== null && (
         <div className="overlay">
           <div className="overlay__box">
             <Sprite name={characterOf(actor)} scale={6} className="idle" />
-            <h2>Turno de {s.players[actor].name}</h2>
-            <p>Pásale la pantalla. Los demás, no miren.</p>
+            <h2>{t.turnOfFx(s.players[actor].name)}</h2>
+            <p>{t.passScreenHint}</p>
             <button
               className="btn btn--gold"
               onClick={() => {
@@ -809,7 +945,7 @@ export function GameScreen({
                 setRevealed(actor);
               }}
             >
-              Ver mi mano
+              {t.seeMyHand}
             </button>
           </div>
         </div>
@@ -819,10 +955,10 @@ export function GameScreen({
         <div className="overlay">
           <div className="overlay__box">
             <Sprite name="lapida" scale={6} />
-            <h2>Sin conexión</h2>
-            <p>{guestLink.error || 'Se cortó la conexión con el anfitrión.'}</p>
+            <h2>{t.disconnectedTitle}</h2>
+            <p>{guestLink.error ? translateError(guestLink.error, lang) : t.disconnectedDefault}</p>
             <button className="btn btn--gold" onClick={onExit}>
-              Menú
+              {t.menu}
             </button>
           </div>
         </div>
@@ -852,12 +988,12 @@ export function GameScreen({
               <Sprite name="lapida" scale={8} />
             )}
             <h2 style={winner !== null ? { color: SEAT_COLORS[winner] } : undefined}>
-              {winner !== null ? `¡${s.players[winner].name} gana!` : 'Empate'}
+              {winner !== null ? t.winsTitle(s.players[winner].name) : t.drawTitle}
             </h2>
             <p>
-              {s.result.reason} · {s.turn.number} turnos
+              {translateReason(s.result.reason, lang)} · {t.turnsCount(s.turn.number)}
             </p>
-            {guestLink && <p>Esperando a que el anfitrión pida la revancha…</p>}
+            {guestLink && <p>{t.waitingRematch}</p>}
             <div className="overlay__buttons">
               {!guestLink && (
                 <button
@@ -867,7 +1003,7 @@ export function GameScreen({
                     onRematch();
                   }}
                 >
-                  Revancha
+                  {t.rematch}
                 </button>
               )}
               <button
@@ -877,7 +1013,7 @@ export function GameScreen({
                   onExit();
                 }}
               >
-                Menú
+                {t.menu}
               </button>
             </div>
           </div>

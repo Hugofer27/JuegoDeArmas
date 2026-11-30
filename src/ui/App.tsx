@@ -71,11 +71,7 @@ export function App() {
             toSetup();
           }}
           onStart={(total) => {
-            const names = screen.room.start();
-            const players = [
-              ...names.map((name) => ({ name, isBot: false })),
-              ...Array.from({ length: Math.max(0, total - names.length) }, (_, i) => ({ name: `Bot ${names.length + i + 1}`, isBot: true })),
-            ];
+            const players = screen.room.start(total);
             setScreen({
               k: 'game',
               config: { id: Date.now(), setup: { players, deckCounts: screen.deckCounts }, dev: screen.dev },
@@ -95,7 +91,14 @@ export function App() {
             if (net.kind === 'host') net.room.close();
             toSetup();
           }}
-          onRematch={() => setScreen({ k: 'game', net, config: { ...config, id: config.id + 1, setup: { ...config.setup, seed: undefined } } })}
+          onRematch={() => {
+            const players = net.kind === 'host' ? net.room.reshuffle(config.setup.players.length) : config.setup.players;
+            setScreen({
+              k: 'game',
+              net,
+              config: { ...config, id: config.id + 1, setup: { ...config.setup, players, seed: undefined } },
+            });
+          }}
         />
       );
     }

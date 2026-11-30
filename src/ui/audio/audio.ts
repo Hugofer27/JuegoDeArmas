@@ -499,11 +499,19 @@ const SFX: Record<SfxName, Recipe> = {
   dodge: (a) => a.noise({ dur: 0.24, vol: 0.14, filter: 'bandpass', freq: 380, to: 3200, q: 2.2 }),
   heal: (a) => a.notes(['C5', 'E5', 'G5', 'C6'], 0.065, { dur: 0.12, type: 'triangle', vol: 0.09 }),
   roll: (a, d) => {
-    const n = 10;
-    for (let i = 0; i < n; i++) {
-      const t = d * 0.85 * Math.pow(i / n, 0.7);
-      a.noise({ dur: 0.03, vol: 0.12, filter: 'highpass', freq: 2200 + i * 150, when: t });
-      a.tone({ freq: 300 + Math.random() * 200, dur: 0.025, type: 'square', vol: 0.03, when: t });
+    // Rebotes de madera + traqueteo desacelerado del dado
+    const bounces = [0.22, 0.56, 0.84];
+    bounces.forEach((b, idx) => {
+      const t = d * b;
+      a.tone({ freq: 170 - idx * 20, to: 62, dur: 0.06, type: 'triangle', vol: 0.16 - idx * 0.03, when: t });
+      a.noise({ dur: 0.04, vol: 0.12 - idx * 0.02, filter: 'bandpass', freq: 1400 + idx * 300, q: 1.5, when: t });
+    });
+    const ticks = 9;
+    for (let i = 0; i < ticks; i++) {
+      const p = i / ticks;
+      const t = d * 0.92 * (p * p * 0.45 + p * 0.55);
+      a.noise({ dur: 0.025, vol: 0.08, filter: 'highpass', freq: 2400 + i * 160, when: t });
+      a.tone({ freq: 340 + ((i * 97) % 240), dur: 0.02, type: 'square', vol: 0.025, when: t });
     }
   },
   pickup: (a) => {
