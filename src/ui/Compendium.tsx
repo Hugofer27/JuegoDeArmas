@@ -2,11 +2,12 @@
 // Los números salen de src/data/card-stats.json (se regeneran con `npm run stats`).
 
 import { useMemo, useState } from 'react';
-import { CARDS, CARD_TYPE_LABEL, WEAPON_DIE, PUNOS, weaponDef, type CardType } from '../engine';
+import { CARDS, WEAPON_DIE, PUNOS, weaponDef, type CardType, type WeaponId } from '../engine';
 import stats from '../data/card-stats.json';
 import { audio } from './audio/audio';
 import { CardView } from './components';
 import { countDeckTotal, defaultCounts, deleteCustomDeck, saveCustomDeck, setActiveDeck, useDecks } from './decks';
+import { cardName, cardTypeLabel, LangToggle, useT, weaponName, weaponText } from './i18n';
 import { Sprite } from './pixel/Sprite';
 
 interface Stat {
@@ -34,16 +35,18 @@ function relOf(id: string): number | null {
   return (s.winRate - s.expected - AVG_LIFT) * 100;
 }
 
-const pct = (x: number) => `${Math.round(x * 100)} %`; // espacio fijo: el % no se separa del número
+const pct = (x: number) => `${Math.round(x * 100)}\u00a0%`; // espacio fijo: el % no se separa del número
 const TYPES = [...new Set(CARDS.map((c) => c.type))] as CardType[];
 
 function StatPlate({ id, copies }: { id: string; copies: number }) {
+  const { t } = useT();
   const st = CARD_STATS[id];
   const rel = relOf(id);
   if (!st || rel === null || st.winRate === null) {
     return (
       <div className="stat stat--none">
-        Sin datos todavía. Corre <code>npm run stats</code>.
+        {t.noStatsYet}
+        <code>npm run stats</code>.
       </div>
     );
   }
@@ -52,7 +55,7 @@ function StatPlate({ id, copies }: { id: string; copies: number }) {
     <div className={`stat stat--${tone}`}>
       <div className="stat__main">
         <b>{pct(st.winRate)}</b>
-        <span>de victorias</span>
+        <span>{t.winRateOf}</span>
       </div>
       <div className="stat__bar" aria-hidden="true">
         <span style={{ width: `${Math.min(100, st.winRate * 100)}%` }} />
@@ -60,16 +63,15 @@ function StatPlate({ id, copies }: { id: string; copies: number }) {
       </div>
       <div className="stat__rel">
         {rel >= 0 ? '+' : ''}
-        {rel.toFixed(1)} vs la carta promedio
+        {rel.toFixed(1)} {t.vsAvgCard}
       </div>
-      <div className="stat__meta">
-        {copies} en el mazo · se juega {st.playsPerGame.toFixed(1)} por partida
-      </div>
+      <div className="stat__meta">{t.inDeckPlayed(copies, st.playsPerGame.toFixed(1))}</div>
     </div>
   );
 }
 
 export function Compendium({ onBack }: { onBack: () => void }) {
+  const { lang, t } = useT();
   const [filter, setFilter] = useState<'todas' | CardType>('todas');
   const [sort, setSort] = useState<'tipo' | 'victorias'>('tipo');
   const deckStore = useDecks();
@@ -109,19 +111,19 @@ export function Compendium({ onBack }: { onBack: () => void }) {
   const handleSave = () => {
     audio.play('click');
     const id = editingId ?? `deck_${Date.now()}`;
-    const name = deckName.trim() || `Baraja ${deckStore.decks.length + 1}`;
+    const name = deckName.trim() || t.defaultDeckPrefix(deckStore.decks.length + 1);
     const saved = saveCustomDeck({ id, name, counts }, true);
     setEditingId(saved.id);
     setDeckName(saved.name);
-    setNotice(`Guardada "${saved.name}" y activada para jugar.`);
+    setNotice(t.savedDeckNotice(saved.name));
   };
 
   const handleNew = () => {
     audio.play('click');
     setEditingId(null);
-    setDeckName(`Baraja ${deckStore.decks.length + 1}`);
+    setDeckName(t.defaultDeckPrefix(deckStore.decks.length + 1));
     setCounts(defaultCounts());
-    setNotice('Nueva baraja lista: ajusta las cantidades y pulsa Guardar.');
+    setNotice(t.newDeckNotice);
   };
 
   const handleDelete = () => {
@@ -131,30 +133,29 @@ export function Compendium({ onBack }: { onBack: () => void }) {
     setEditingId(null);
     setDeckName('');
     setCounts(defaultCounts());
-    setNotice('Baraja eliminada. Volviste a la baraja estándar.');
+    setNotice(t.deletedDeckNotice);
   };
 
   const handleCopy = async () => {
     audio.play('click');
     const payload = JSON.stringify({
-      name: deckName.trim() || (editingId ? 'Baraja personalizada' : 'Estándar'),
+      name: deckName.trim() || (editingId ? t.customDeckFallback : t.standard),
       counts,
     });
     try {
       await navigator.clipboard.writeText(payload);
-      setNotice('Baraja copiada al portapapeles. Ya puedes pegarla en el chat.');
+      setNotice(t.copiedDeckNotice);
     } catch {
-      window.prompt('Copia este texto (Ctrl+C):', payload);
+      window.prompt(t.copyTextPrompt, payload);
     }
   };
 
   const ranked = useMemo(
-    () =>
-      CARDS.filter((c) => relOf(c.id) !== null).sort((a, b) => relOf(b.id)! - relOf(a.id)!),
+    () => CARDS.filter((c) => relOf(c.id) !== null).sort((a, b) => relOf(b.id)! - relOf(a.id)!),
     [],
   );
-  const strongest = ranked.slice(0, 3).map((c) => c.name);
-  const weakest = ranked.slice(-3).reverse().map((c) => c.name);
+  const strongest = ranked.slice(0, 3).map((c) => cardName(c.id, lang));
+  const weakest = ranked.slice(-3).reverse().map((c) => cardName(c.id, lang));
 
   const list = useMemo(() => {
     const cards = CARDS.filter((c) => filter === 'todas' || c.type === filter);
@@ -167,55 +168,62 @@ export function Compendium({ onBack }: { onBack: () => void }) {
     fn();
   };
   const deckSize = countDeckTotal(counts);
+  const stdTotal = countDeckTotal(defaultCounts());
   const isActive = editingId === deckStore.activeId;
 
   return (
     <div className="gallery compendium">
       <div className="gallery__head">
         <button className="btn btn--small" onClick={tap(onBack)}>
-          Volver
+          {t.back}
         </button>
-        <h2>Compendio de cartas</h2>
-        <p>
-          {CARDS.length} cartas distintas · {deckSize} en el mazo · {stats.games} partidas simuladas ({stats.generated})
-        </p>
+        <h2>{t.compendiumTitle}</h2>
+        <p>{t.compendiumSub(CARDS.length, deckSize, stats.games, stats.generated)}</p>
+        <div className="gallery__lang">
+          <LangToggle />
+        </div>
       </div>
 
       <p className="compendium__note">
-        <b>% de victorias</b>: de los jugadores (bots) que usaron la carta al menos una vez, cuántos ganaron. La rayita marca lo
-        que se ganaría al azar. Casi todas superan el azar porque quien sobrevive más juega más cartas, así que compáralas
-        entre ellas con la cifra <b>vs la carta promedio</b>.
+        <b>{t.compendiumNoteA}</b>
+        {t.compendiumNoteB}
+        <b>{t.compendiumNoteC}</b>.
       </p>
       {ranked.length > 0 && (
         <div className="compendium__summary">
-          <span className="stat--up">Más fuertes: {strongest.join(', ')}</span>
-          <span className="stat--down">Más débiles: {weakest.join(', ')}</span>
+          <span className="stat--up">
+            {t.strongest}: {strongest.join(', ')}
+          </span>
+          <span className="stat--down">
+            {t.weakest}: {weakest.join(', ')}
+          </span>
         </div>
       )}
 
-      <h3 className="gallery__h">Armas</h3>
+      <h3 className="gallery__h">{t.weaponsHeading}</h3>
       <div className="compendium__weapons">
         {[PUNOS.id, ...WEAPON_DIE].map((id) => {
-          const w = weaponDef(id === 'punos' ? null : (id as (typeof WEAPON_DIE)[number]));
+          const wId: WeaponId | null = id === 'punos' ? null : (id as WeaponId);
+          const w = weaponDef(wId);
           return (
             <div key={id} className="wcard">
               <Sprite name={id} scale={4} />
               <div className="wcard__body">
                 <div className="wcard__name">
-                  {w.name} <span>{w.near}/{w.far}</span>
+                  {weaponName(wId, lang)} <span>{w.near}/{w.far}</span>
                 </div>
-                <div className="wcard__text">{w.text}</div>
-                <div className="wcard__stat">El ganador la tenía en el {pct(WEAPON_STATS[id] ?? 0)} de las partidas</div>
+                <div className="wcard__text">{weaponText(wId, lang)}</div>
+                <div className="wcard__stat">{t.winnerHadWeapon(pct(WEAPON_STATS[id] ?? 0))}</div>
               </div>
             </div>
           );
         })}
       </div>
 
-      <section className="deckbar" aria-label="Personalizar baraja">
+      <section className="deckbar" aria-label={t.customize}>
         <div className="deckbar__row">
           <label className="deckbar__label">
-            Baraja:
+            {t.deckLabel}
             <select
               className="setup__select"
               value={editingId ?? ''}
@@ -224,43 +232,48 @@ export function Compendium({ onBack }: { onBack: () => void }) {
                 selectDeck(e.target.value || null);
               }}
             >
-              <option value="">Estándar ({countDeckTotal(defaultCounts())} cartas)</option>
-              {deckStore.decks.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} ({countDeckTotal(d.counts)} cartas)
-                </option>
-              ))}
+              <option value="">
+                {t.standard} ({stdTotal} {t.cards(stdTotal)})
+              </option>
+              {deckStore.decks.map((d) => {
+                const n = countDeckTotal(d.counts);
+                return (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({n} {t.cards(n)})
+                  </option>
+                );
+              })}
             </select>
           </label>
           <input
             className="deckbar__name"
-            placeholder="Nombre para guardar…"
+            placeholder={t.deckNamePlaceholder}
             value={deckName}
             maxLength={28}
             onChange={(e) => setDeckName(e.target.value)}
-            aria-label="Nombre de la baraja"
+            aria-label={t.deckNameAria}
           />
           <button className="btn btn--small btn--gold" onClick={handleSave} disabled={deckSize < 10}>
-            {editingId ? 'Guardar cambios' : 'Guardar como nueva'}
+            {editingId ? t.saveChanges : t.saveAsNew}
           </button>
           <button className="btn btn--small" onClick={handleNew}>
-            Nueva
+            {t.newDeck}
           </button>
           <button className="btn btn--small" onClick={handleCopy}>
-            Copiar baraja
+            {t.copyDeck}
           </button>
           <button
             className="btn btn--small"
             onClick={tap(() => {
               setCounts(defaultCounts());
-              setNotice('Cantidades restablecidas a la baraja estándar.');
+              setNotice(t.resetDeckNotice);
             })}
           >
-            Restablecer
+            {t.reset}
           </button>
           {editingId && (
             <button className="btn btn--small btn--danger" onClick={handleDelete}>
-              Eliminar
+              {t.delete}
             </button>
           )}
           {!isActive && (
@@ -268,40 +281,40 @@ export function Compendium({ onBack }: { onBack: () => void }) {
               className="btn btn--small"
               onClick={tap(() => {
                 setActiveDeck(editingId);
-                setNotice(editingId ? 'Baraja activada para jugar.' : 'Baraja estándar activada para jugar.');
+                setNotice(editingId ? t.activatedCustomNotice : t.activatedStdNotice);
               })}
             >
-              Usar para jugar
+              {t.useToPlay}
             </button>
           )}
         </div>
         <div className="deckbar__info">
           <span>
-            <b>Total:</b> {deckSize} {deckSize === 1 ? 'carta' : 'cartas'}
-            {deckSize < 10 && ' (mínimo 10 para jugar)'}
+            <b>{t.total}</b> {deckSize} {t.cards(deckSize)}
+            {deckSize < 10 && t.minCards}
           </span>
-          {isActive && <span className="deckbar__active">✓ Activa para jugar</span>}
+          {isActive && <span className="deckbar__active">{t.activeToPlay}</span>}
           {notice && <span className="deckbar__notice">{notice}</span>}
         </div>
       </section>
 
       <div className="compendium__controls">
-        <div className="seg" role="group" aria-label="Filtrar por tipo">
+        <div className="seg seg--scroll" role="group" aria-label={t.filterAll}>
           <button className={filter === 'todas' ? 'is-on' : ''} onClick={tap(() => setFilter('todas'))}>
-            Todas
+            {t.filterAll}
           </button>
-          {TYPES.map((t) => (
-            <button key={t} className={filter === t ? 'is-on' : ''} onClick={tap(() => setFilter(t))}>
-              {CARD_TYPE_LABEL[t]}
+          {TYPES.map((type) => (
+            <button key={type} className={filter === type ? 'is-on' : ''} onClick={tap(() => setFilter(type))}>
+              {cardTypeLabel(type, lang)}
             </button>
           ))}
         </div>
-        <div className="seg" role="group" aria-label="Ordenar">
+        <div className="seg" role="group" aria-label={t.sortByType}>
           <button className={sort === 'tipo' ? 'is-on' : ''} onClick={tap(() => setSort('tipo'))}>
-            Por tipo
+            {t.sortByType}
           </button>
           <button className={sort === 'victorias' ? 'is-on' : ''} onClick={tap(() => setSort('victorias'))}>
-            Por victorias
+            {t.sortByWins}
           </button>
         </div>
       </div>
@@ -309,17 +322,18 @@ export function Compendium({ onBack }: { onBack: () => void }) {
       <div className="compendium__grid">
         {list.map((c) => {
           const qty = counts[c.id] ?? 0;
+          const label = cardName(c.id, lang);
           return (
             <figure key={c.id} className={`entry${qty === 0 ? ' entry--off' : ''}`}>
               <figcaption className="entry__title">
-                {c.name} — {qty} {qty === 1 ? 'carta' : 'cartas'}
+                {label} — {qty} {t.cards(qty)}
               </figcaption>
-              <div className="entry__qty" role="group" aria-label={`Copias de ${c.name}`}>
+              <div className="entry__qty" role="group" aria-label={label}>
                 <button
                   className="btn btn--small"
                   onClick={() => changeQty(c.id, -1)}
                   disabled={qty <= 0}
-                  aria-label={`Quitar copia de ${c.name}`}
+                  aria-label={`- ${label}`}
                 >
                   −
                 </button>
@@ -328,7 +342,7 @@ export function Compendium({ onBack }: { onBack: () => void }) {
                   className="btn btn--small"
                   onClick={() => changeQty(c.id, 1)}
                   disabled={qty >= 20}
-                  aria-label={`Agregar copia de ${c.name}`}
+                  aria-label={`+ ${label}`}
                 >
                   +
                 </button>

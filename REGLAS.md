@@ -12,7 +12,7 @@
 
 ## 2. Mesa y proximidad
 
-- Los jugadores se sientan en círculo. El turno pasa al siguiente asiento (sentido horario en pantalla).
+- Los jugadores se sientan en círculo. Al empezar cada partida (y en cada revancha) las posiciones en la mesa se sortean al azar. El turno pasa al siguiente asiento (sentido horario en pantalla).
 - **Cercano**: el jugador inmediatamente a tu izquierda o a tu derecha (contando solo a los vivos). **Lejano**: todos los demás.
 - Con 2 o 3 jugadores todos son cercanos: no existen lejanos. Es injusto para el Arco y el Ataque Lejano, pero se deja así por ahora.
 - La proximidad es mutua y se recalcula cuando alguien es eliminado (el círculo se cierra).
@@ -115,7 +115,7 @@
 | Desarmado | 2 | El arma de un jugador vuelve al Cofre, le robas 1 carta de su mano y lanzas el Dado de Armas. |
 | Trueque o Robo | 2 | Intercambias tu arma con la de otro jugador. Si no tienes, se la robas. Se puede elegir a alguien sin arma. |
 | Rotación | 2 | Cada jugador pasa su arma al siguiente jugador en orden de turno. **[revisar]** |
-| Reajuste | 1 | Todos los jugadores con más PV que tú quedan desarmados, todos descartan 1 carta al azar de su mano y eliges un arma del Cofre. Única en el mazo. |
+| Reajuste | 1 | Todos los jugadores con más PV que tú quedan desarmados, los demás descartan 1 carta al azar de su mano (tú no descartas) y eliges un arma del Cofre. Única en el mazo. |
 | Sin Camiseta | 2 | Destruye todas las armaduras en juego. |
 | Decidido | 2 | Elige un arma del Cofre (la pierdes al final del turno) y recupera 1 carta del descarte a tu mano (esa carta no se pierde). |
 
@@ -192,3 +192,4 @@
 - **v0.3.4 — 2026-11-29.** Garrote baja su robo al golpear y hacer daño de 2 cartas a 1 carta (mantiene 2 cercano / 1 lejano e ignora armadura). Se adopta la configuración de Test 2 (85 cartas) como baraja estándar y se recalculan las estadísticas del Compendio.
 - **v0.4.0 — 2026-11-29.** El lanzamiento del Dado de Armas al inicio del turno pasa a ser gratis en todos los turnos (pero sigue siendo opcional): ya no se pierde la Fase de Ataque al lanzar estando armado. Los bots evalúan el valor esperado de lanzar el dado frente a quedarse con su arma actual.
 - **v0.4.1 — 2026-11-29.** Garrote deja de ignorar armaduras (conserva 2/1 y robar 1 carta al hacer daño). Desarmado ahora además roba 1 carta aleatoria de la mano del objetivo. Decidido ahora además permite recuperar 1 carta del descarte a tu mano (permanente). Reajuste ahora además hace que todos los jugadores descarten 1 carta aleatoria de su mano.
+- **v0.4.2 — 2026-11-29.** Reajuste: quien activa la carta ya no descarta (solo los demás jugadores vivos descartan 1 carta al azar). Las posiciones en la mesa se aleatorizan al inicio de cada partida (local y online). Traducción completa Español / Inglés con botón de cambio, adaptación móvil y nueva animación de tirada de dados.

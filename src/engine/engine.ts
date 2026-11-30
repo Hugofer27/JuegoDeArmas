@@ -80,6 +80,10 @@ export function createGame(setup: GameSetup): GameState {
     lastRoll: null,
     stats: { turns: 1, rolls: 0, damageByWeapon: {}, cardsPlayed: {} },
   };
+  if (setup.shuffleSeats) {
+    shuffle(s, s.players);
+    s.players.forEach((p, i) => (p.id = i));
+  }
   shuffle(s, s.deck);
   for (const p of s.players) drawCards(s, p.id, options.handSize);
   s.turn.player = setup.firstPlayer ?? randInt(s, n);

@@ -20,7 +20,7 @@ const DURATION: Record<FxKind, [number, number]> = {
   armorUp: [650, 230],
   block: [760, 270],
   dodge: [640, 240],
-  roll: [1350, 440],
+  roll: [1750, 560],
   weapon: [520, 190],
   status: [820, 280],
   prostrate: [760, 260],

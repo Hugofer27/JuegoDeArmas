@@ -201,6 +201,7 @@ export interface GameSetup {
   players: SeatSetup[];
   seed?: number;
   firstPlayer?: PlayerId;
+  shuffleSeats?: boolean; // aleatoriza las posiciones alrededor de la mesa al empezar
   deckCounts?: Record<string, number>; // baraja personalizada (id -> copias)
   options?: Partial<Omit<GameOptions, 'seed'>>;
 }

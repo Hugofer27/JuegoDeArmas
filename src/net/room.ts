@@ -13,7 +13,7 @@
 
 import Peer, { type DataConnection } from 'peerjs';
 import { useSyncExternalStore } from 'react';
-import { redactFor, type Action, type GameState, type PlayerId } from '../engine';
+import { redactFor, type Action, type GameState, type PlayerId, type SeatSetup } from '../engine';
 
 const PREFIX = 'juego-de-armas-sala-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -100,6 +100,7 @@ export class HostRoom extends Observable {
   status: 'opening' | 'open' | 'error' = 'opening';
   error = '';
   started = false;
+  hostSeat: PlayerId = 0;
   private peer: Peer | null = null;
   private guests: Guest[] = [];
   private lastState: GameState | null = null;
@@ -224,14 +225,45 @@ export class HostRoom extends Observable {
     this.changed();
   }
 
-  /** Reparte asientos: anfitrión 0, invitados en orden de llegada. Devuelve los nombres humanos. */
-  start(): string[] {
+  /** Reparte asientos al azar entre anfitrión, invitados y bots. Devuelve la lista de jugadores lista para createGame. */
+  start(total: number): SeatSetup[] {
     this.started = true;
     const present = this.guests.filter((g) => g.connected).slice(0, 5);
-    present.forEach((g, i) => (g.seat = i + 1));
     this.guests = present;
+    return this.assignSeats(total);
+  }
+
+  /** Re-aleatoriza posiciones para una revancha conservando los invitados de la sala. */
+  reshuffle(total: number): SeatSetup[] {
+    return this.assignSeats(total);
+  }
+
+  private assignSeats(total: number): SeatSetup[] {
+    const humanCount = 1 + this.guests.length;
+    const n = Math.max(2, Math.min(6, Math.max(total, humanCount)));
+    type Entry = { kind: 'host'; name: string } | { kind: 'guest'; guest: Guest } | { kind: 'bot'; name: string };
+    const entries: Entry[] = [
+      { kind: 'host', name: this.hostName },
+      ...this.guests.map((guest): Entry => ({ kind: 'guest', guest })),
+      ...Array.from({ length: Math.max(0, n - humanCount) }, (_, i): Entry => ({ kind: 'bot', name: `Bot ${humanCount + i + 1}` })),
+    ];
+    for (let i = entries.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [entries[i], entries[j]] = [entries[j], entries[i]];
+    }
+    const players: SeatSetup[] = entries.map((e, seat) => {
+      if (e.kind === 'host') {
+        this.hostSeat = seat;
+        return { name: e.name, isBot: false };
+      }
+      if (e.kind === 'guest') {
+        e.guest.seat = seat;
+        return { name: e.guest.name, isBot: !e.guest.connected };
+      }
+      return { name: e.name, isBot: true };
+    });
     this.changed();
-    return [this.hostName, ...present.map((g) => g.name)];
+    return players;
   }
 
   private sendState(g: Guest, state: GameState): void {
@@ -244,7 +276,7 @@ export class HostRoom extends Observable {
   }
 
   isConnected(seat: PlayerId): boolean {
-    return seat === 0 || this.guests.some((g) => g.seat === seat && g.connected);
+    return seat === this.hostSeat || this.guests.some((g) => g.seat === seat && g.connected);
   }
 
   close(): void {

@@ -3,10 +3,12 @@
 import { CARDS } from '../engine';
 import { audio } from './audio/audio';
 import { CardView } from './components';
+import { LangToggle, useT } from './i18n';
 import { Sprite } from './pixel/Sprite';
 import { SPRITES } from './pixel/sprites';
 
 export function Gallery({ onBack }: { onBack: () => void }) {
+  const { t } = useT();
   return (
     <div className="gallery">
       <div className="gallery__head">
@@ -17,10 +19,13 @@ export function Gallery({ onBack }: { onBack: () => void }) {
             onBack();
           }}
         >
-          Volver
+          {t.back}
         </button>
-        <h2>Arte del juego</h2>
-        <p>Cada sprite se dibuja como texto en src/ui/pixel/sprites.ts.</p>
+        <h2>{t.artTitle}</h2>
+        <p>{t.artSub}</p>
+        <div className="gallery__lang">
+          <LangToggle />
+        </div>
       </div>
       <div className="gallery__grid">
         {Object.keys(SPRITES)
@@ -32,7 +37,7 @@ export function Gallery({ onBack }: { onBack: () => void }) {
             </figure>
           ))}
       </div>
-      <h3 className="gallery__h">Cartas</h3>
+      <h3 className="gallery__h">{t.cardsHeading}</h3>
       <div className="gallery__cards">
         {CARDS.map((c) => (
           <CardView key={c.id} defId={c.id} />
