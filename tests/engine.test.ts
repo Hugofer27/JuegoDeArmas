@@ -259,16 +259,32 @@ describe('turno y armas', () => {
     expect(s.players[0].prostrated).toBe(false);
   });
 
-  it('lanzar el dado estando armado hace perder la Fase de Ataque, pero sí roba y juega carta', () => {
+  it('lanzar el dado estando armado es gratis: roba, juega carta y puede atacar', () => {
     let s = setup(2);
     arm(s, 0, 'espada');
     const [p] = give(s, 0, 'pocima_curativa');
     s = applyAction(s, 0, { type: 'roll' });
     expect(s.players[0].hand).toHaveLength(2); // robó 1 carta
-    expect(s.prompt).toEqual({ kind: 'play', player: 0 }); // sí puede jugar carta
+    expect(s.prompt).toEqual({ kind: 'play', player: 0 }); // puede jugar carta
     s = applyAction(s, 0, { type: 'play', cardUid: p, targets: [] });
     expect(s.players[0].hp).toBe(14);
-    expect(s.turn.player).toBe(1); // perdió la Fase de Ataque y pasó al siguiente
+    expect(s.prompt).toEqual({ kind: 'attack', player: 0, remaining: 1 }); // conserva su Fase de Ataque
+    s = applyAction(s, 0, { type: 'attack', target: 1 });
+    expect(s.players[1].hp).toBeLessThan(10);
+    expect(s.turn.player).toBe(1);
+  });
+
+  it('el bot decide si le conviene lanzar el dado gratis o conservar su arma', () => {
+    // con Espada contra un rival lejano (0 de daño), el bot lanza el dado
+    const bad = setup(2);
+    arm(bad, 0, 'espada');
+    curse(bad, 1, 'relegado');
+    expect(chooseBotAction(bad, 0, () => 0.5)).toEqual({ type: 'roll' });
+
+    // con Hacha (5/3) en 2 jugadores sin nada mejor, el bot prefiere conservarla
+    const good = setup(2);
+    arm(good, 0, 'hacha');
+    expect(chooseBotAction(good, 0, () => 0.5)).toEqual({ type: 'skipRoll' });
   });
 
   it('el dado roba el arma a quien la tenga', () => {

@@ -4,9 +4,10 @@
 // Para bots más listos o con personalidad, cambiar los pesos de abajo.
 
 import type { Action, CardType, GameState, Player, PlayerId, WeaponId } from '../engine/types';
-import { applyAction, legalActions } from '../engine/engine';
+import { applyAction, attackTargets, legalActions } from '../engine/engine';
 import { getCardDef } from '../engine/cards';
-import { weaponDef } from '../engine/weapons';
+import { proximity } from '../engine/core';
+import { WEAPON_DIE, weaponDef } from '../engine/weapons';
 
 /** Cuánto vale tener una carta de cada tipo en la mano. */
 const HAND_VALUE: Record<CardType, number> = {
@@ -23,8 +24,38 @@ export function weaponPower(w: WeaponId | null): number {
   const d = weaponDef(w);
   let v = d.near * 0.6 + d.far * 0.4;
   if (d.ignoresArmor) v += 0.4;
+  if (d.drawOnDamage) v += 0.9 * d.drawOnDamage;
   if (d.shieldProof) v += 0.4;
   if (d.prostrateOnAttack) v -= 1.4;
+  if (d.lostOnShield) v -= 0.3;
+  return v;
+}
+
+/** Qué tan buena es el arma `w` ahora mismo para `pid` según la mesa actual. */
+function weaponValueNow(s: GameState, pid: PlayerId, w: WeaponId | null): number {
+  const me = s.players[pid];
+  const wd = weaponDef(w);
+  const targets = attackTargets(s, pid);
+  if (targets.length === 0) return weaponPower(w);
+  let best = 0;
+  let farTarget = false;
+  let armoredTarget = false;
+  for (const t of targets) {
+    const prox = proximity(s, pid, t);
+    if (prox === 'lejano') farTarget = true;
+    if (s.players[t].armor) armoredTarget = true;
+    const dmg = prox === 'cercano' ? wd.near : wd.far;
+    if (dmg > best) best = dmg;
+  }
+  let v = best;
+  if (best > 0) {
+    if (wd.drawOnDamage) v += 1.2 * wd.drawOnDamage;
+    if (wd.shieldProof) v += 0.5;
+    if (wd.ignoresArmor) v += armoredTarget ? 0.6 : 0.2;
+  }
+  if (me.sniper && farTarget) v += wd.far * 0.7;
+  if (wd.prostrateOnAttack) v -= 1.2;
+  if (wd.lostOnShield) v -= 0.35;
   return v;
 }
 
@@ -72,8 +103,19 @@ export function chooseBotAction(s: GameState, pid: PlayerId, rand: () => number 
   const me = s.players[pid];
 
   if (pr.kind === 'weapon') {
-    if (!me.weapon) return { type: 'roll' }; // sin arma, lanzar es gratis
-    return weaponPower(me.weapon) < 1.75 && rand() < 0.25 ? { type: 'roll' } : { type: 'skipRoll' };
+    if (!me.weapon) return { type: 'roll' }; // sin arma, siempre conviene lanzar
+    const cur = weaponValueNow(s, pid, me.weapon);
+    let sum = 0;
+    for (const w of WEAPON_DIE) {
+      if (w === me.weapon) {
+        sum += cur;
+      } else {
+        const stolen = s.players.some((q) => !q.eliminated && q.id !== pid && q.weapon === w);
+        sum += weaponValueNow(s, pid, w) + (stolen ? 0.9 : 0);
+      }
+    }
+    const expected = sum / WEAPON_DIE.length;
+    return expected + rand() * 0.25 > cur + 0.15 ? { type: 'roll' } : { type: 'skipRoll' };
   }
 
   if (pr.kind === 'discard') {

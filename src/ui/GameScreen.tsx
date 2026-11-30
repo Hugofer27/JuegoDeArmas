@@ -388,9 +388,7 @@ export function GameScreen({
     else if (who && s.prompt?.kind === 'defend') banner = `${who.name} decide si se defiende…`;
     else banner = `Turno de ${s.players[s.turn.player].name}`;
   } else if (prompt.kind === 'weapon')
-    banner = me.weapon
-      ? 'Fase Arma: si lanzas el dado estando armado, pierdes tu Fase de Ataque (sí robas y juegas carta).'
-      : 'Fase Arma: estás desarmado, lanzar el dado es gratis.';
+    banner = 'Fase Arma: lanzar el dado es gratis en cada turno (opcional).';
   else if (prompt.kind === 'play') {
     if (mode.kind === 'card' && selectedDef) {
       bannerKind = 'target';
@@ -707,7 +705,7 @@ export function GameScreen({
             <>
               <button className="btn btn--gold" onClick={() => act({ type: 'roll' })}>
                 Lanzar dado
-                <small>{me.weapon ? 'pierdes tu ataque' : 'gratis'}</small>
+                <small>gratis</small>
               </button>
               <button className="btn" onClick={() => act({ type: 'skipRoll' })}>
                 No lanzar
