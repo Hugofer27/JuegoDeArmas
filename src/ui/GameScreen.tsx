@@ -403,6 +403,9 @@ export function GameScreen({
     banner = prompt.temporary
       ? 'Decidido: elige un arma del Cofre para usar hasta el final del turno.'
       : 'Reajuste: elige un arma del Cofre para equiparte.';
+  } else if (prompt.kind === 'chooseDiscard') {
+    bannerKind = 'target';
+    banner = 'Decidido: elige 1 carta del descarte para agregarla a tu mano.';
   } else if (prompt.kind === 'attack') {
     bannerKind = 'target';
     const buffs = [me.bonusDamage > 0 ? `+${me.bonusDamage} daño` : '', me.sniper ? '×2 lejano' : ''].filter(Boolean);
@@ -631,6 +634,38 @@ export function GameScreen({
             </div>
           </div>
         )}
+        {prompt?.kind === 'chooseDiscard' && (() => {
+          const allowed = new Set(prompt.cardUids);
+          const grouped: { uid: string; defId: string; count: number }[] = [];
+          const byDef = new Map<string, { uid: string; defId: string; count: number }>();
+          for (const c of s.discard) {
+            if (!allowed.has(c.uid)) continue;
+            const prev = byDef.get(c.defId);
+            if (prev) prev.count += 1;
+            else {
+              const item = { uid: c.uid, defId: c.defId, count: 1 };
+              byDef.set(c.defId, item);
+              grouped.push(item);
+            }
+          }
+          return (
+            <div className="choose-discard">
+              <div className="choose-weapon__title">Decidido — elige 1 carta del descarte</div>
+              <div className="choose-discard__grid">
+                {grouped.map((item) => (
+                  <div key={item.uid} className="choose-discard__item">
+                    {item.count > 1 && <span className="choose-discard__qty">×{item.count}</span>}
+                    <CardView
+                      defId={item.defId}
+                      look="playable"
+                      onClick={() => act({ type: 'chooseDiscard', cardUid: item.uid })}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
         {defendInfo && (
           <div className="defend">
             <div className="defend__title">

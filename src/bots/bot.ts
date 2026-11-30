@@ -87,14 +87,33 @@ function simulate(s: GameState, pid: PlayerId, action: Action): number {
     for (let i = 0; i < 60 && !st.result; i++) {
       if (st.prompt?.kind === 'defend') st = applyAction(st, st.prompt.player, { type: 'noDefense' });
       else if (st.prompt?.kind === 'chooseWeapon' && st.prompt.player === pid) {
-        const best = [...st.prompt.weapons].sort((a, b) => weaponPower(b) - weaponPower(a))[0];
+        const best = [...st.prompt.weapons].sort((a, b) => weaponValueNow(st, pid, b) - weaponValueNow(st, pid, a))[0];
         st = applyAction(st, pid, { type: 'chooseWeapon', weapon: best });
+      } else if (st.prompt?.kind === 'chooseDiscard' && st.prompt.player === pid) {
+        const bestUid = pickBestDiscard(st, st.prompt.cardUids);
+        st = applyAction(st, pid, { type: 'chooseDiscard', cardUid: bestUid });
       } else break;
     }
     return evaluate(st, pid);
   } catch {
     return -Infinity;
   }
+}
+
+function pickBestDiscard(s: GameState, uids: string[], rand?: () => number): string {
+  const byUid = new Map(s.discard.map((c) => [c.uid, c]));
+  let best = uids[0];
+  let bestScore = -Infinity;
+  for (const uid of uids) {
+    const c = byUid.get(uid);
+    if (!c) continue;
+    const score = HAND_VALUE[getCardDef(c.defId).type] + (rand ? rand() * 0.2 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = uid;
+    }
+  }
+  return best;
 }
 
 export function chooseBotAction(s: GameState, pid: PlayerId, rand: () => number = Math.random): Action {
@@ -116,6 +135,10 @@ export function chooseBotAction(s: GameState, pid: PlayerId, rand: () => number 
     }
     const expected = sum / WEAPON_DIE.length;
     return expected + rand() * 0.25 > cur + 0.15 ? { type: 'roll' } : { type: 'skipRoll' };
+  }
+
+  if (pr.kind === 'chooseDiscard') {
+    return { type: 'chooseDiscard', cardUid: pickBestDiscard(s, pr.cardUids, rand) };
   }
 
   if (pr.kind === 'discard') {

@@ -203,6 +203,8 @@ export function legalActions(s: GameState, pid: PlayerId): Action[] {
       return [{ type: 'skipPlay' }, ...legalPlays(s, pid)];
     case 'chooseWeapon':
       return pr.weapons.map((weapon) => ({ type: 'chooseWeapon', weapon }));
+    case 'chooseDiscard':
+      return pr.cardUids.map((cardUid) => ({ type: 'chooseDiscard', cardUid }));
     case 'attack':
       return [{ type: 'endTurn' }, ...attackTargets(s, pid).map((target) => ({ type: 'attack' as const, target }))];
     case 'defend': {
@@ -240,6 +242,9 @@ export function validateAction(s: GameState, pid: PlayerId, a: Action): string |
     case 'chooseWeapon':
       if (pr.kind !== 'chooseWeapon') return 'No tienes que elegir un arma.';
       return pr.weapons.includes(a.weapon) ? null : 'Esa arma no está en el Cofre.';
+    case 'chooseDiscard':
+      if (pr.kind !== 'chooseDiscard') return 'No tienes que elegir una carta del descarte.';
+      return pr.cardUids.includes(a.cardUid) ? null : 'Esa carta no está disponible en el descarte.';
     case 'attack':
       if (pr.kind !== 'attack') return 'No estás en la Fase Atacar.';
       return attackTargets(s, pid).includes(a.target) ? null : 'Ese objetivo no es válido.';
@@ -306,6 +311,15 @@ export function applyAction(state: GameState, pid: PlayerId, action: Action): Ga
           : `⚖️ ${p.name} toma ${wd.icon} ${wd.name} del Cofre.`,
         'weapon',
       );
+      break;
+    }
+    case 'chooseDiscard': {
+      const idx = s.discard.findIndex((c) => c.uid === action.cardUid);
+      if (idx >= 0) {
+        const [card] = s.discard.splice(idx, 1);
+        p.hand.push(card);
+        log(s, `🗝️ ${p.name} recupera ${getCardDef(card.defId).name} del descarte.`, 'card');
+      }
       break;
     }
     case 'attack':
@@ -450,6 +464,13 @@ function runTask(s: GameState, task: Task): void {
       return runHit(s, task.attack);
     case 'loseHp':
       return loseHp(s, task.player, task.amount, task.cause);
+    case 'chooseDiscard': {
+      const avail = s.discard.filter((c) => c.uid !== task.excludeUid);
+      if (avail.length > 0 && !s.players[task.player].eliminated) {
+        s.prompt = { kind: 'chooseDiscard', player: task.player, cardUids: avail.map((c) => c.uid) };
+      }
+      return;
+    }
   }
 }
 

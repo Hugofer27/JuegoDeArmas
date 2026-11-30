@@ -101,6 +101,26 @@ export function removeFromHand(p: Player, uid: string): CardInstance {
   return p.hand.splice(i, 1)[0];
 }
 
+/** Roba 1 carta aleatoria de la mano de `fromId` y la pasa a `toId`. */
+export function stealRandomCard(s: GameState, fromId: PlayerId, toId: PlayerId): CardInstance | null {
+  const from = s.players[fromId];
+  if (from.hand.length === 0) return null;
+  const i = randInt(s, from.hand.length);
+  const [card] = from.hand.splice(i, 1);
+  s.players[toId].hand.push(card);
+  return card;
+}
+
+/** Descarta 1 carta aleatoria de la mano de `pid`. */
+export function discardRandomCard(s: GameState, pid: PlayerId): CardInstance | null {
+  const p = s.players[pid];
+  if (p.hand.length === 0) return null;
+  const i = randInt(s, p.hand.length);
+  const [card] = p.hand.splice(i, 1);
+  discardCard(s, card);
+  return card;
+}
+
 /** Encola una tarea. Se resuelve después de lo que está haciendo la carta actual,
  *  y antes que lo que ya estaba esperando en el stack. */
 export function queueTask(s: GameState, task: Task): void {
