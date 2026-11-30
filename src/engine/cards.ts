@@ -16,6 +16,7 @@ import {
   alive,
   chestWeapons,
   destroyArmor,
+  discardRandomCard,
   drawCards,
   equipArmor,
   hasStatus,
@@ -29,6 +30,7 @@ import {
   removeStatus,
   rollWeapon,
   setWeapon,
+  stealRandomCard,
 } from './core';
 
 export interface DefenseSpec {
@@ -179,13 +181,15 @@ export const CARDS: CardDef[] = [
     type: 'evento',
     copies: 2,
     icon: '🫳',
-    text: 'El arma de un jugador vuelve al Cofre. Después lanzas el Dado de Armas.',
+    text: 'El arma de un jugador vuelve al Cofre, le robas 1 carta de su mano y lanzas el Dado de Armas.',
     target: 'opponent',
     play: (s, pid, [t]) => {
+      const me = P(s, pid);
       const victim = P(s, t);
       if (victim.weapon) log(s, `${victim.name} queda desarmado.`, 'weapon');
       else log(s, `${victim.name} ya estaba desarmado.`, 'weapon');
       setWeapon(s, t, null);
+      if (stealRandomCard(s, t, pid)) log(s, `${me.name} le roba 1 carta de la mano a ${victim.name}.`, 'card');
       rollWeapon(s, pid);
     },
   },
@@ -227,13 +231,18 @@ export const CARDS: CardDef[] = [
     type: 'evento',
     copies: 1,
     icon: '⚖️',
-    text: 'Todos los jugadores con más PV que tú quedan desarmados y eliges un arma del Cofre. (Única en el mazo)',
+    text: 'Todos con más PV que tú quedan desarmados, todos descartan 1 carta al azar y eliges un arma del Cofre. (Única en el mazo)',
     target: 'none',
     play: (s, pid) => {
       const me = P(s, pid);
       const hit = alive(s).filter((q) => q.hp > me.hp && q.weapon);
       for (const q of hit) setWeapon(s, q.id, null);
       log(s, hit.length ? `Quedan desarmados: ${hit.map((q) => q.name).join(', ')}.` : 'Nadie queda desarmado.', 'weapon');
+      const discarded: string[] = [];
+      for (const q of alive(s)) {
+        if (discardRandomCard(s, q.id)) discarded.push(q.name);
+      }
+      if (discarded.length) log(s, `Descartan 1 carta al azar: ${discarded.join(', ')}.`, 'card');
       const avail = chestWeapons(s);
       if (avail.length > 0) s.prompt = { kind: 'chooseWeapon', player: pid, weapons: avail, temporary: false };
     },
@@ -258,11 +267,13 @@ export const CARDS: CardDef[] = [
     type: 'evento',
     copies: 2,
     icon: '🗝️',
-    text: 'Elige un arma del Cofre y equípala; la pierdes al final del turno.',
+    text: 'Elige un arma del Cofre (la pierdes al final del turno) y recupera 1 carta del descarte a tu mano.',
     target: 'self',
-    canPlay: (s) => chestWeapons(s).length > 0,
-    play: (s, pid) => {
-      s.prompt = { kind: 'chooseWeapon', player: pid, weapons: chestWeapons(s), temporary: true };
+    canPlay: (s) => chestWeapons(s).length > 0 || s.discard.length > 0,
+    play: (s, pid, _t, card) => {
+      const weapons = chestWeapons(s);
+      if (weapons.length > 0) s.prompt = { kind: 'chooseWeapon', player: pid, weapons, temporary: true };
+      queueTask(s, { t: 'chooseDiscard', player: pid, excludeUid: card.uid });
     },
   },
 

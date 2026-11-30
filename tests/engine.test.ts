@@ -146,7 +146,7 @@ describe('daño y cartas de Astucia', () => {
     expect(s.turn.player).toBe(1);
   });
 
-  it('la armadura absorbe y se rompe; el Garrote la ignora', () => {
+  it('la armadura absorbe y se rompe (también frente al Garrote, que no roba si no daña PV)', () => {
     let s = setup(2);
     arm(s, 0, 'espada');
     s.players[1].armor = { card: { uid: 'x', defId: 'armadura_laton' }, pa: 2, max: 2 };
@@ -157,9 +157,12 @@ describe('daño y cartas de Astucia', () => {
     let g = setup(2);
     arm(g, 0, 'garrote');
     g.players[1].armor = { card: { uid: 'y', defId: 'armadura_acero' }, pa: 3, max: 3 };
+    g = applyAction(g, 0, { type: 'skipRoll' });
+    expect(g.players[0].hand).toHaveLength(1);
     g = attack(g, 1);
-    expect(g.players[1].hp).toBe(8);
-    expect(g.players[1].armor?.pa).toBe(3);
+    expect(g.players[1].hp).toBe(10); // armadura absorbe los 2 de daño
+    expect(g.players[1].armor?.pa).toBe(1);
+    expect(g.players[0].hand).toHaveLength(1); // no dañó PV, no roba carta
   });
 });
 
@@ -369,15 +372,32 @@ describe('turno y armas', () => {
 });
 
 describe('cartas especiales', () => {
-  it('Reajuste: desarma a los que tienen más PV y te deja elegir arma del Cofre permanentemente', () => {
+  it('Desarmado: quita el arma, roba 1 carta de la mano del rival y lanza el dado', () => {
+    let s = setup(2);
+    arm(s, 1, 'espada');
+    give(s, 1, 'piedras', 'escudo');
+    const [d] = give(s, 0, 'desarmado');
+    s = play(s, d, [1]);
+    expect(s.players[1].weapon).toBeNull();
+    expect(s.players[1].hand).toHaveLength(1); // perdió 1 carta
+    expect(s.players[0].hand).toHaveLength(2); // 1 robada en Fase robo + 1 robada a P1
+    expect(s.players[0].weapon).not.toBeNull(); // lanzó el dado
+  });
+
+  it('Reajuste: desarma a los de más PV, todos descartan 1 carta al azar y eliges arma del Cofre', () => {
     let s = setup(3);
     s.players[0].hp = 6;
     arm(s, 1, 'espada');
     arm(s, 2, 'arco');
+    give(s, 1, 'piedras', 'escudo');
+    give(s, 2, 'esquiva');
     const [r] = give(s, 0, 'reajuste');
     s = play(s, r);
     expect(s.players[1].weapon).toBeNull();
     expect(s.players[2].weapon).toBeNull();
+    expect(s.players[0].hand).toHaveLength(0); // tenía 1 tras robar en Fase robo y descartó 1
+    expect(s.players[1].hand).toHaveLength(1); // descartó 1 de 2
+    expect(s.players[2].hand).toHaveLength(0); // descartó 1 de 1
     expect(s.prompt?.kind).toBe('chooseWeapon');
     s = applyAction(s, 0, { type: 'chooseWeapon', weapon: 'espada' });
     expect(s.players[0].weapon).toBe('espada');
@@ -395,16 +415,21 @@ describe('cartas especiales', () => {
     expect(s.players[1].blessings).toHaveLength(0);
   });
 
-  it('Decidido: eliges un arma del Cofre, atacas con ella y la pierdes al final del turno', () => {
+  it('Decidido: eliges arma temporal del Cofre y recuperas 1 carta del descarte permanentemente', () => {
     let s = setup(2);
+    s.discard.push({ uid: 'disc1', defId: 'pocima_curativa' });
     const [d] = give(s, 0, 'decidido');
     s = play(s, d);
     expect(s.prompt?.kind).toBe('chooseWeapon');
     s = applyAction(s, 0, { type: 'chooseWeapon', weapon: 'espada' });
     expect(s.players[0].weapon).toBe('espada');
+    expect(s.prompt).toEqual({ kind: 'chooseDiscard', player: 0, cardUids: ['disc1'] }); // no incluye el propio Decidido
+    s = applyAction(s, 0, { type: 'chooseDiscard', cardUid: 'disc1' });
+    expect(s.players[0].hand.some((c) => c.uid === 'disc1')).toBe(true);
     s = attack(s, 1);
     expect(s.players[1].hp).toBe(7);
-    expect(s.players[0].weapon).toBeNull(); // devuelta al Cofre al terminar el turno
+    expect(s.players[0].weapon).toBeNull(); // el arma sí se devuelve al Cofre al terminar el turno
+    expect(s.players[0].hand.some((c) => c.uid === 'disc1')).toBe(true); // la carta del descarte se conserva
     expect(s.turn.player).toBe(1);
   });
 

@@ -69,13 +69,15 @@ export interface Attack {
 export type Task =
   | { t: 'attack'; attack: Attack } // abre la ventana de defensa del objetivo
   | { t: 'hit'; attack: Attack } // aplica el daño (armadura y PV)
-  | { t: 'loseHp'; player: PlayerId; amount: number; cause: string }; // pérdida directa
+  | { t: 'loseHp'; player: PlayerId; amount: number; cause: string } // pérdida directa
+  | { t: 'chooseDiscard'; player: PlayerId; excludeUid?: string }; // Decidido: elegir carta del descarte
 
 /** Lo que el motor está esperando que alguien decida. */
 export type Prompt =
   | { kind: 'weapon'; player: PlayerId }
   | { kind: 'play'; player: PlayerId }
   | { kind: 'chooseWeapon'; player: PlayerId; weapons: WeaponId[]; temporary?: boolean }
+  | { kind: 'chooseDiscard'; player: PlayerId; cardUids: string[] }
   | { kind: 'attack'; player: PlayerId; remaining: number }
   | { kind: 'defend'; player: PlayerId; attack: Attack }
   | { kind: 'discard'; player: PlayerId; count: number };
@@ -182,7 +184,8 @@ export type Action =
   | { type: 'skipRoll' } // Fase Arma: no lanzar
   | { type: 'play'; cardUid: string; targets: PlayerId[] } // Fase Jugar
   | { type: 'skipPlay' } // Fase Jugar: no jugar carta
-  | { type: 'chooseWeapon'; weapon: WeaponId } // Decidido: elegir arma del Cofre
+  | { type: 'chooseWeapon'; weapon: WeaponId } // Decidido/Reajuste: elegir arma del Cofre
+  | { type: 'chooseDiscard'; cardUid: string } // Decidido: recuperar carta del descarte
   | { type: 'attack'; target: PlayerId } // Fase Atacar: atacar a un rival
   | { type: 'endTurn' } // Fase Atacar: no atacar y terminar turno
   | { type: 'defend'; cardUid: string; target?: PlayerId } // responder a un ataque

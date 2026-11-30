@@ -28,7 +28,7 @@
 | Arco | 1 | 3 | — |
 | Hacha | 5 | 3 | Tras atacar con ella quedas **Postrado**: pierdes tu próximo turno completo. |
 | Mangual | 1 | 2 | Sus ataques no se pueden bloquear con Escudo ni Escudo Rebote. |
-| Garrote | 2 | 1 | Ignora la armadura (PA). Cuando golpea y hace daño, robas 1 carta. |
+| Garrote | 2 | 1 | Cuando golpea y hace daño, robas 1 carta. |
 
 - **Dado de Armas**: d6 con Espada, Daga, Arco, Hacha, Mangual y Garrote.
 - **Cofre de Armas**: las armas que nadie tiene.
@@ -58,7 +58,7 @@
 2. ×2 si el atacante tiene **Francotirador** y el objetivo es lejano (se consume).
 3. +2 por cada **Determinación** acumulada (se consume) y +1 si el atacante tiene **Super Fuerte** (se suma aunque el daño base sea 0). **[revisar]**
 4. Defensa del objetivo, si juega una.
-5. La armadura absorbe el daño (salvo Garrote). Los PA **se gastan**; al llegar a 0 la armadura se destruye.
+5. La armadura absorbe el daño. Los PA **se gastan**; al llegar a 0 la armadura se destruye.
 6. El daño que queda se resta de los PV.
 
 - El daño de un ataque se calcula al declararlo. **[revisar]**
@@ -112,12 +112,12 @@
 
 | Carta | Copias | Efecto |
 |---|---|---|
-| Desarmado | 2 | El arma de un jugador vuelve al Cofre. Después lanzas el Dado de Armas. |
+| Desarmado | 2 | El arma de un jugador vuelve al Cofre, le robas 1 carta de su mano y lanzas el Dado de Armas. |
 | Trueque o Robo | 2 | Intercambias tu arma con la de otro jugador. Si no tienes, se la robas. Se puede elegir a alguien sin arma. |
 | Rotación | 2 | Cada jugador pasa su arma al siguiente jugador en orden de turno. **[revisar]** |
-| Reajuste | 1 | Todos los jugadores con más PV que tú quedan desarmados y eliges un arma del Cofre. Única en el mazo. |
+| Reajuste | 1 | Todos los jugadores con más PV que tú quedan desarmados, todos descartan 1 carta al azar de su mano y eliges un arma del Cofre. Única en el mazo. |
 | Sin Camiseta | 2 | Destruye todas las armaduras en juego. |
-| Decidido | 2 | Elige un arma del Cofre y equípala; la pierdes al final del turno. |
+| Decidido | 2 | Elige un arma del Cofre (la pierdes al final del turno) y recupera 1 carta del descarte a tu mano (esa carta no se pierde). |
 
 ### Armadura (6)
 
@@ -191,3 +191,4 @@
 - **v0.3.3 — 2026-11-29.** Garrote pasa a 2 cercano / 1 lejano y roba 2 cartas al golpear y hacer daño. Daga pasa a 2 cercano / 3 lejano.
 - **v0.3.4 — 2026-11-29.** Garrote baja su robo al golpear y hacer daño de 2 cartas a 1 carta (mantiene 2 cercano / 1 lejano e ignora armadura). Se adopta la configuración de Test 2 (85 cartas) como baraja estándar y se recalculan las estadísticas del Compendio.
 - **v0.4.0 — 2026-11-29.** El lanzamiento del Dado de Armas al inicio del turno pasa a ser gratis en todos los turnos (pero sigue siendo opcional): ya no se pierde la Fase de Ataque al lanzar estando armado. Los bots evalúan el valor esperado de lanzar el dado frente a quedarse con su arma actual.
+- **v0.4.1 — 2026-11-29.** Garrote deja de ignorar armaduras (conserva 2/1 y robar 1 carta al hacer daño). Desarmado ahora además roba 1 carta aleatoria de la mano del objetivo. Decidido ahora además permite recuperar 1 carta del descarte a tu mano (permanente). Reajuste ahora además hace que todos los jugadores descarten 1 carta aleatoria de su mano.
