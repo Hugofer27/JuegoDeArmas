@@ -517,18 +517,74 @@ select {
   inset: 0;
   display: grid;
   grid-template-columns: 1fr 310px;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
+.turn-track {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  width: min(calc(100% - 12px), 640px);
+  margin: 5px auto 1px;
+}
+.turn-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--wood-hi);
+  background: var(--outline);
+  list-style: none;
+}
+.turn-steps li {
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  padding: 4px 2px;
+  color: var(--ink-dim);
+  background: var(--wood-lo);
+  font-size: clamp(12px, 2.8vw, 15px);
+  line-height: 1;
+  text-align: center;
+}
+.turn-steps li.is-past {
+  color: var(--ink);
+  background: var(--wood);
+}
+.turn-steps li[aria-current='step'] {
+  color: var(--ink-dark);
+  background: var(--gold);
+  font-weight: 700;
+}
+.turn-steps li.is-defense[aria-current='step'] {
+  background: var(--cyan);
+}
+.turn-track__discard {
+  min-height: 30px;
+  white-space: nowrap;
+  padding: 3px 6px;
+  border: 1px solid var(--plank-hi);
+  background: var(--plank);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: clamp(12px, 2.8vw, 15px);
+}
+.turn-track__discard strong { color: var(--gold); }
+.turn-track__discard:hover { background: var(--plank-hi); }
+.turn-track__discard:focus-visible { outline-offset: 1px; }
 .arena {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   position: relative;
   min-height: 0;
   z-index: 1;
 }
 .side {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 2 / span 2;
   position: relative;
   z-index: 2;
   display: flex;
@@ -538,7 +594,7 @@ select {
 }
 .bottom {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 3;
   position: relative;
   height: 340px;
   z-index: 3;
@@ -732,6 +788,7 @@ select {
   font-size: 18px;
   text-align: center;
   text-shadow: 2px 2px 0 var(--outline);
+  pointer-events: none;
   z-index: 15;
 }
 .banner--target {
@@ -1534,8 +1591,79 @@ select {
     var(--u) var(--u) 0 var(--u) #2c180c,
     calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--u) var(--outline);
 }
+.pile--discard {
+  min-width: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pile--discard:hover,
+.pile--discard:focus-visible {
+  color: var(--gold);
+}
 .pile--discard .pile__stack {
   background: repeating-conic-gradient(#4a4f68 0 25%, #3d3450 0 50%) 0 0 / 6px 6px;
+}
+.discard-dialog {
+  width: min(92vw, 740px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 0;
+  border: var(--u) solid var(--wood-hi);
+  background: var(--wood);
+  color: var(--ink);
+}
+.discard-dialog::backdrop {
+  background: rgb(11 13 24 / 0.8);
+}
+.discard-dialog__panel {
+  padding: 0 12px 14px;
+}
+.discard-dialog__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 2px;
+  background: var(--wood);
+}
+.discard-dialog__header h2 {
+  margin: 0;
+  color: var(--gold);
+  font: 700 clamp(20px, 4vw, 28px)/1 var(--display);
+}
+.discard-dialog__header .btn {
+  min-height: 40px;
+  font-size: 16px;
+}
+.discard-dialog p {
+  margin: 4px 2px 12px;
+}
+.discard-dialog__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 124px), 1fr));
+  gap: 14px 10px;
+  margin: 0;
+  padding: 4px 4px 7px;
+  list-style: none;
+}
+.discard-dialog__cards .card {
+  width: 100%;
+  height: 100%;
+  min-height: 178px;
+  cursor: default;
+}
+.discard-dialog__cards .card__name {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.discard-dialog__cards .card__text {
+  padding-block: 5px;
+  font-size: 13px;
 }
 
 /* ---------------------------------------------------------------- acciones */
@@ -3297,6 +3425,9 @@ select {
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
   }
+  .game--mobile .turn-track {
+    flex: none;
+  }
   .game--mobile .topbar {
     top: 6px;
     left: 6px;
@@ -3739,6 +3870,8 @@ select {
 }
 
 @media (max-width: 400px) {
+  .turn-steps { gap: 1px; }
+  .turn-steps li { padding-inline: 0; }
   .game--mobile .topbar__room {
     display: none;
   }

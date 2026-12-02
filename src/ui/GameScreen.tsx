@@ -28,6 +28,7 @@ import {
   type TipSide,
 } from './components';
 import { DevPanel } from './DevPanel';
+import { DiscardDialog } from './DiscardDialog';
 import { shownPlayers, useDirector } from './fx/director';
 import { FxLayer, makeBurst, useEffects, type Pt } from './fx/FxLayer';
 import {
@@ -71,6 +72,7 @@ export function GameScreen({
   const [paused, setPaused] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [inspected, setInspected] = useState<PlayerId | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [winW, setWinW] = useState(() => window.innerWidth);
   useEffect(() => {
     const onResize = () => setWinW(window.innerWidth);
@@ -542,11 +544,52 @@ export function GameScreen({
   const danger = !meShown.eliminated && meShown.hp > 0 && meShown.hp <= 3 && !me.isBot;
   const winner = s.result?.winner ?? null;
   const inspectedPlayer = inspected !== null && !shown[inspected]?.eliminated ? shown[inspected] : null;
+  const defending = s.prompt?.kind === 'defend';
+  const steps = [
+    { id: 'start', label: t.turnStart },
+    { id: 'weapon', label: t.turnDie },
+    { id: 'draw', label: t.turnDraw },
+    { id: 'play', label: t.turnCard },
+    { id: 'attack', label: t.turnAttack },
+    { id: 'discard', label: t.turnEnd },
+  ];
+  let activeStep = s.turn.phase;
+  if (defending) activeStep = 'attack';
+  else if (s.prompt?.kind === 'chooseWeapon' || s.prompt?.kind === 'chooseDiscard') activeStep = 'play';
+  else if (current?.player === s.turn.player) {
+    if (current.kind === 'turn') activeStep = 'start';
+    if (current.kind === 'roll' && s.turn.phase === 'play') activeStep = 'weapon';
+    if (current.kind === 'attack' && s.turn.phase === 'discard') activeStep = 'attack';
+  }
+  const stepIndex = steps.findIndex((step) => step.id === activeStep);
+  const openDiscard = () => {
+    audio.play('click');
+    setDiscardOpen(true);
+  };
 
   return (
     <div className={`game${shake}${isMobile ? ' game--mobile' : ''}`}>
       <Scene arenaRef={arenaRef} />
       {danger && <div className="danger" />}
+
+      <div className="turn-track">
+        <ol className="turn-steps" role="list" aria-label={t.turnSteps}>
+          {steps.map((step, index) => {
+            const defenseStep = defending && step.id === 'attack';
+            return (
+              <li key={step.id} aria-current={!ended && index === stepIndex ? 'step' : undefined}
+                className={defenseStep ? 'is-defense' : index < stepIndex ? 'is-past' : undefined}
+                aria-label={defenseStep ? `${step.label} · ${t.turnDefense}` : undefined}>
+                {defenseStep ? t.turnDefense : step.label}
+              </li>
+            );
+          })}
+        </ol>
+        <button type="button" className="turn-track__discard" aria-haspopup="dialog"
+          aria-label={t.openDiscard(s.discard.length)} onClick={openDiscard}>
+          {t.discardPile} <strong>{s.discard.length}</strong>
+        </button>
+      </div>
 
       <main className="arena" ref={arenaRef}>
         {!isMobile && (
@@ -674,6 +717,7 @@ export function GameScreen({
               rolling={current?.kind === 'roll'}
               chestRef={anchorRef('chest')}
               dieRef={anchorRef('die')}
+              onOpenDiscard={openDiscard}
               mobile
             />
           </div>
@@ -686,6 +730,7 @@ export function GameScreen({
               rolling={current?.kind === 'roll'}
               chestRef={anchorRef('chest')}
               dieRef={anchorRef('die')}
+              onOpenDiscard={openDiscard}
             />
             {shown
               .filter((p) => p.id !== viewer)
@@ -914,6 +959,8 @@ export function GameScreen({
         </div>
       </section>
 
+      {discardOpen && !needsCurtain && !ended && <DiscardDialog cards={s.discard} onClose={() => setDiscardOpen(false)} />}
+
       <FxLayer items={fxItems.items} />
       {error && <div className="toast">{translateError(error, lang)}</div>}
 
@@ -942,6 +989,7 @@ export function GameScreen({
               className="btn btn--gold"
               onClick={() => {
                 audio.play('click');
+                setDiscardOpen(false);
                 setRevealed(actor);
               }}
             >

@@ -428,6 +428,7 @@ export function Center({
   rolling,
   chestRef,
   dieRef,
+  onOpenDiscard,
   mobile = false,
 }: {
   s: GameState;
@@ -436,6 +437,7 @@ export function Center({
   rolling: boolean;
   chestRef: Ref<HTMLDivElement>;
   dieRef: Ref<HTMLDivElement>;
+  onOpenDiscard: () => void;
   mobile?: boolean;
 }) {
   const { lang, t } = useT();
@@ -478,10 +480,17 @@ export function Center({
             <span className="pile__stack" />
             <span>{s.deck.length}</span>
           </div>
-          <div className="pile pile--discard" title={t.discardPile}>
+          <button
+            type="button"
+            className="pile pile--discard"
+            title={t.discardPile}
+            aria-label={t.openDiscard(s.discard.length)}
+            aria-haspopup="dialog"
+            onClick={onOpenDiscard}
+          >
             <span className="pile__stack" />
             <span>{s.discard.length}</span>
-          </div>
+          </button>
         </div>
       </div>
     </div>

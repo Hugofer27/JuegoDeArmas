@@ -115,6 +115,7 @@ El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píx
 - Los rivales se ubican en una elipse alrededor del centro de la mesa (37 % × 41 % del área) empezando por el jugador que mira, abajo, en sentido horario.
 - Tu tablero: maldiciones a la izquierda, tu luchador con corazones y arma al centro, bendiciones a la derecha. La mano en abanico debajo usa solo el ancho libre entre los bordes y la columna de botones.
 - Arriba a la derecha, siempre visibles: Cinemático/Rápido, música y efectos.
+- Una franja superior muestra Inicio, Dado, Robo, Carta, Ataque y Cierre. El paso actual usa oro. La defensa se señala en celeste durante el ataque.
 - Solo escritorio (1280 px o más). Móvil está fuera de alcance.
 
 ## Elevation & Depth
@@ -135,6 +136,7 @@ El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píx
 - **Asiento rival**: retrato 16×16 del luchador en un marco del color del asiento, nombre, cercano/lejano, corazones, escuditos de armadura, arma con daño cercano/lejano, cartas en mano y maldiciones a la izquierda / bendiciones a la derecha. Bandera "Turno" o "Decide".
 - **Corazones**: uno por PV hasta 15; dorados por encima de la vida inicial; laten si quedan 3 o menos.
 - **Cofre de Armas**: 6 casillas con el sprite del arma y su daño; si alguien la tiene, la silueta se oscurece y aparece su nombre con su color.
+- **Descarte**: la pila de la mesa y el botón junto a las fases abren el mismo panel con las cartas actuales y sus efectos de la más reciente a la más antigua.
 - **Botones**: tablón de madera; dorado para la acción principal, rojo para recibir el golpe, azul acero para terminar turno. Al pasar el mouse suben 1 píxel; al apretar bajan 1.
 - **Crónica**: rollo de pergamino; el texto viene del motor sin emojis.
 - **Movimiento**: un director (`src/ui/fx/director.ts`) reproduce los eventos del motor de a uno y mantiene la mesa mostrando los valores de antes hasta que cada animación ocurre. Firma: el arma del atacante vuela en arco hasta el objetivo; el impacto hace destello, sacudida (más fuerte desde 4 de daño), chispas cuadradas y número grande; un bloqueo hace rebotar el arma con chispas doradas. Duraciones en modo Cinemático y Rápido en `DURATION`. Con `prefers-reduced-motion` no hay sacudidas ni vuelos: los efectos aparecen en su sitio.
