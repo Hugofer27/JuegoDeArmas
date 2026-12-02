@@ -5,7 +5,7 @@
 //  - guest: muestra lo que manda el anfitrión y le envía las acciones.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyAction, createGame, currentActor, setSeatBot, type Action, type GameState, type PlayerId } from '../engine';
+import { applyAction, createGame, currentActor, setSeatBot, takeSeat, type Action, type GameState, type PlayerId } from '../engine';
 import { chooseBotAction } from '../bots/bot';
 import { useRoom, type GuestLink, type HostRoom } from '../net/room';
 import type { MatchConfig } from './Setup';
@@ -78,6 +78,15 @@ export function useMatch(config: MatchConfig, opts: { botDelay: number; paused: 
     if (!room) return;
     room.onAction = (seat, action) => apply(seat, action);
     room.onSeatConnection = (seat, connected) => setState(setSeatBot(stateRef.current, seat, !connected));
+    room.claimSeat = (name, reserved) => {
+      // Quien llega a mitad de partida toma el asiento de un bot vivo (no el de un invitado caído).
+      const s = stateRef.current;
+      if (s.result) return null;
+      const free = s.players.find((p) => p.isBot && !p.eliminated && !reserved.includes(p.id));
+      if (!free) return null;
+      setState(takeSeat(s, free.id, name));
+      return free.id;
+    };
   }, [room, apply, setState]);
 
   // Bots: solo donde corre el motor (local o anfitrión), y sin animaciones pendientes.

@@ -560,4 +560,17 @@ describe('online', () => {
     // el invitado puede calcular sus jugadas con la vista oculta
     expect(() => legalActions(v, v.prompt!.player)).not.toThrow();
   });
+
+  it('takeSeat: quien llega a mitad de partida toma el asiento de un bot con su mano y PV', async () => {
+    const { takeSeat, setSeatBot } = await import('../src/engine/dev');
+    const s = createGame({ players: [{ name: 'Ana', isBot: false }, { name: 'Bot 2', isBot: true }, { name: 'Bot 3', isBot: true }], seed: 7 });
+    const t = takeSeat(s, 2, 'Mario');
+    expect(t.players[2]).toMatchObject({ name: 'Mario', isBot: false, hp: s.players[2].hp, hand: s.players[2].hand });
+    expect(t.log.at(-1)?.text).toBe('Mario entra a la mesa en lugar de Bot 3.');
+    expect(s.players[2].name).toBe('Bot 3'); // no modifica el estado recibido
+    // si después se desconecta, lo juega un bot y al volver recupera el asiento
+    const off = setSeatBot(t, 2, true);
+    expect(off.players[2]).toMatchObject({ name: 'Mario', isBot: true });
+    expect(setSeatBot(off, 2, false).players[2].isBot).toBe(false);
+  });
 });

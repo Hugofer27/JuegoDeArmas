@@ -302,6 +302,10 @@ export function translateLog(text: string, lang: Lang): string {
   if (lang !== 'en') return text;
   let t = text;
   const rules: [RegExp, string][] = [
+    // Online (van primero: "lo juega" chocaría con la regla de jugar carta).
+    [/^(.+) se desconectó: lo juega un bot\.$/, '$1 disconnected: a bot plays for them.'],
+    [/^(.+) volvió a la mesa\.$/, '$1 is back at the table.'],
+    [/^(.+) entra a la mesa en lugar de (.+)\.$/, '$1 joins the table in place of $2.'],
     [/^Empieza la partida \((\d+) jugadores, semilla (\d+)\)\.$/, 'Match started ($1 players, seed $2).'],
     [/^— Turno (\d+): (.+) —$/, '— Turn $1: $2 —'],
     [/^(.+) está Postrado y pierde el turno\.$/, '$1 is Prostrated and loses their turn.'],
@@ -392,10 +396,15 @@ export function translateError(msg: string, lang: Lang): string {
     'La sala está llena (máximo 6 jugadores).': 'The room is full (max 6 players).',
     'La partida ya empezó. Pídele al anfitrión una revancha.': 'The match already started. Ask the host for a rematch.',
     'Se cortó la conexión con el anfitrión.': 'Lost connection to the host.',
+    'No pude volver a conectar con el anfitrión.': 'Could not reconnect to the host.',
+    'No pude conectar con el anfitrión. Revisa el link e intenta de nuevo.': 'Could not reach the host. Check the link and try again.',
+    'El anfitrión cerró la sala.': 'The host closed the room.',
     'El anfitrión dejó de responder. Si vuelve a abrir la sala, entra de nuevo con el mismo nombre.':
       'The host stopped responding. Rejoin with the same name if they reopen the room.',
   };
   if (map[msg]) return map[msg];
+  const taken = /^Ya hay alguien llamado (.+) en la mesa\./.exec(msg);
+  if (taken) return `Someone named ${taken[1]} is already at the table. If that's you, wait a few seconds and retry; otherwise use another name.`;
   if (msg.startsWith('No puedes jugar ')) return replaceTerms(msg.replace('No puedes jugar ', 'You cannot play ').replace(' ahora.', ' right now.'));
   if (msg.endsWith(' no tiene objetivos válidos.')) return replaceTerms(msg.replace(' no tiene objetivos válidos.', ' has no valid targets.'));
   if (msg.endsWith(' no tiene objetivos válidos ahora.'))
@@ -464,6 +473,10 @@ export const T = {
     goMenu: 'Ir al menú',
     joiningRoom: 'Entrando a la sala…',
     waitingHost: (host: string) => `Estás dentro. Esperando a que ${host} empiece la partida.`,
+    waitingNextMatch: (host: string) => `Hay una partida en curso sin asientos libres. Entras cuando ${host} pida la revancha.`,
+    reconnecting: 'Se cortó la conexión. Volviendo a la mesa…',
+    retry: 'Reintentar',
+    changeName: 'Cambiar nombre',
     leave: 'Salir',
 
     // Gallery
@@ -526,6 +539,7 @@ export const T = {
     turnDefense: 'Defensa',
     turnEnd: 'Cierre',
     roomCode: (code: string) => `Sala ${code}`,
+    copyRoomLink: 'Copiar el link de la sala para invitar a alguien',
     paceGroupAria: 'Ritmo de animación',
     cineTitle: 'Animaciones completas',
     fastTitle: 'Animaciones cortas para probar rápido',
@@ -624,6 +638,7 @@ export const T = {
     // Overlays
     passScreenHint: 'Pásale la pantalla. Los demás, no miren.',
     seeMyHand: 'Ver mi mano',
+    reconnectingTitle: 'Reconectando',
     disconnectedTitle: 'Sin conexión',
     disconnectedDefault: 'Se cortó la conexión con el anfitrión.',
     winsTitle: (name: string) => `¡${name} gana!`,
@@ -704,6 +719,10 @@ export const T = {
     goMenu: 'Main menu',
     joiningRoom: 'Joining room…',
     waitingHost: (host: string) => `You're in! Waiting for ${host} to start the match.`,
+    waitingNextMatch: (host: string) => `A match is in progress with no free seats. You'll join when ${host} starts a rematch.`,
+    reconnecting: 'Connection lost. Getting back to the table…',
+    retry: 'Retry',
+    changeName: 'Change name',
     leave: 'Leave',
 
     // Gallery
@@ -766,6 +785,7 @@ export const T = {
     turnDefense: 'Defense',
     turnEnd: 'End',
     roomCode: (code: string) => `Room ${code}`,
+    copyRoomLink: 'Copy the room link to invite someone',
     paceGroupAria: 'Animation pace',
     cineTitle: 'Full animations',
     fastTitle: 'Fast animations',
@@ -864,6 +884,7 @@ export const T = {
     // Overlays
     passScreenHint: 'Pass the screen. Others, look away!',
     seeMyHand: 'Show my hand',
+    reconnectingTitle: 'Reconnecting',
     disconnectedTitle: 'Disconnected',
     disconnectedDefault: 'Lost connection to the host.',
     winsTitle: (name: string) => `${name} wins!`,

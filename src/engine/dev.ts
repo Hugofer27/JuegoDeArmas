@@ -45,6 +45,16 @@ export function setSeatBot(state: GameState, pid: PlayerId, isBot: boolean): Gam
   });
 }
 
+/** Online: alguien que llega a mitad de partida toma el asiento de un bot (con su mano, PV y arma). */
+export function takeSeat(state: GameState, pid: PlayerId, name: string): GameState {
+  return edit(state, (s) => {
+    const p = s.players[pid];
+    log(s, `${name} entra a la mesa en lugar de ${p.name}.`, 'info');
+    p.name = name;
+    p.isBot = false;
+  });
+}
+
 export function devSetHp(state: GameState, pid: PlayerId, hp: number): GameState {
   return edit(state, (s) => {
     s.players[pid].hp = hp;

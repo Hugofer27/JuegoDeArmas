@@ -2920,6 +2920,14 @@ select {
   font-size: 22px;
   color: var(--gold);
   text-shadow: 2px 2px 0 var(--outline);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.topbar__room:hover,
+.topbar__room:focus-visible {
+  text-decoration: underline;
 }
 
 /* ---------------------------------------------------------------- compendio */

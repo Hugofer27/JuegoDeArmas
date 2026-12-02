@@ -47,7 +47,7 @@ import { PALETTE } from './pixel/sprites';
 import { Scene } from './Scene';
 import { updateSettings, useSettings } from './settings';
 import { useMatch, type NetMode } from './useMatch';
-import { useRoom } from '../net/room';
+import { roomLink, useRoom } from '../net/room';
 import type { MatchConfig } from './Setup';
 
 type Mode = { kind: 'idle' } | { kind: 'card'; uid: string; picks: PlayerId[] } | { kind: 'rebound'; uid: string };
@@ -87,6 +87,21 @@ export function GameScreen({
     net,
   );
   const online = net.kind !== 'local';
+  // Online: tocar el código de sala copia el link, para invitar a alguien a mitad de partida.
+  const roomCode = net.kind === 'host' ? net.room.code : net.kind === 'guest' ? net.link.code : null;
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyRoomLink = async () => {
+    if (!roomCode) return;
+    audio.play('click');
+    const link = roomLink(roomCode);
+    try {
+      await navigator.clipboard.writeText(link);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      window.prompt(t.copyLinkPrompt, link);
+    }
+  };
 
   const humans = useMemo(() => s.players.filter((p) => !p.isBot).map((p) => p.id), [s.players]);
   const actor = currentActor(s);
@@ -619,8 +634,11 @@ export function GameScreen({
             {t.menu}
           </button>
           <span className="topbar__turn">{t.turnN(s.turn.number)}</span>
-          {net.kind === 'host' && <span className="topbar__room">{t.roomCode(net.room.code)}</span>}
-          {net.kind === 'guest' && <span className="topbar__room">{t.roomCode(net.link.code)}</span>}
+          {roomCode && (
+            <button className="topbar__room" title={t.copyRoomLink} onClick={copyRoomLink}>
+              {linkCopied ? t.copied : t.roomCode(roomCode)}
+            </button>
+          )}
         </div>
 
         <div className="hud">
@@ -999,15 +1017,39 @@ export function GameScreen({
         </div>
       )}
 
+      {guestLink && guestLink.status === 'reconnecting' && (
+        <div className="overlay">
+          <div className="overlay__box">
+            <Sprite name={characterOf(viewer)} scale={6} className="idle" />
+            <h2>{t.reconnectingTitle}</h2>
+            <p>{t.reconnecting}</p>
+            <button className="btn" onClick={onExit}>
+              {t.menu}
+            </button>
+          </div>
+        </div>
+      )}
+
       {guestLink && (guestLink.status === 'closed' || guestLink.status === 'error') && (
         <div className="overlay">
           <div className="overlay__box">
             <Sprite name="lapida" scale={6} />
             <h2>{t.disconnectedTitle}</h2>
             <p>{guestLink.error ? translateError(guestLink.error, lang) : t.disconnectedDefault}</p>
-            <button className="btn btn--gold" onClick={onExit}>
-              {t.menu}
-            </button>
+            <div className="overlay__buttons">
+              <button
+                className="btn btn--gold"
+                onClick={() => {
+                  audio.play('click');
+                  guestLink.retry();
+                }}
+              >
+                {t.retry}
+              </button>
+              <button className="btn" onClick={onExit}>
+                {t.menu}
+              </button>
+            </div>
           </div>
         </div>
       )}

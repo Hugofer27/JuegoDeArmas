@@ -1,6 +1,6 @@
 // Salas online: el anfitrión comparte un link; el invitado lo abre, pone su nombre y espera.
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { audio } from './audio/audio';
 import { characterOf, SEAT_COLORS } from './components';
 import { LangToggle, translateError, useT } from './i18n';
@@ -129,9 +129,26 @@ export function HostLobby({ room, onStart, onExit }: { room: HostRoom; onStart: 
 
 // ------------------------------------------------------------------ invitado
 
-export function JoinScreen({ code, onJoin, onExit }: { code: string; onJoin: (name: string) => void; onExit: () => void }) {
+export function JoinScreen({
+  code,
+  autoName,
+  onJoin,
+  onExit,
+}: {
+  code: string;
+  /** Nombre con el que esta pestaña ya estaba en la sala: entra solo (recargó la página). */
+  autoName?: string | null;
+  onJoin: (name: string) => void;
+  onExit: () => void;
+}) {
   const { t } = useT();
-  const [name, setName] = useState(savedName());
+  const [name, setName] = useState(autoName || savedName());
+  const autoJoined = useRef(false);
+  useEffect(() => {
+    if (!autoName || autoJoined.current) return; // el ref evita entrar dos veces (StrictMode)
+    autoJoined.current = true;
+    onJoin(autoName);
+  }, [autoName, onJoin]);
   const go = () => {
     const n = name.trim() || t.guestDefault;
     localStorage.setItem(NAME_KEY, n);
@@ -174,10 +191,11 @@ export function JoinScreen({ code, onJoin, onExit }: { code: string; onJoin: (na
   );
 }
 
-export function GuestLobby({ link, onExit }: { link: GuestLink; onExit: () => void }) {
+export function GuestLobby({ link, onExit, onRename }: { link: GuestLink; onExit: () => void; onRename: () => void }) {
   useRoom(link);
   const { lang, t } = useT();
   const host = link.seats[0]?.name ?? t.hostDefault;
+  const failed = link.status === 'error' || link.status === 'closed';
   return (
     <div className="setup">
       <div className="setup__panel lobby">
@@ -186,14 +204,31 @@ export function GuestLobby({ link, onExit }: { link: GuestLink; onExit: () => vo
         </div>
         <h1 className="title title--small">{t.roomCode(link.code)}</h1>
         {link.status === 'connecting' && <p className="setup__sub">{t.joiningRoom}</p>}
-        {(link.status === 'error' || link.status === 'closed') && <p className="lobby__error">{translateError(link.error, lang)}</p>}
+        {link.status === 'reconnecting' && <p className="setup__sub">{t.reconnecting}</p>}
+        {failed && <p className="lobby__error">{translateError(link.error, lang)}</p>}
         {link.status === 'lobby' && (
           <>
-            <p className="setup__sub">{t.waitingHost(host)}</p>
+            <p className="setup__sub">{link.started ? t.waitingNextMatch(host) : t.waitingHost(host)}</p>
             <SeatList seats={link.seats} total={Math.max(link.seats.length, 2)} />
           </>
         )}
         <div className="setup__go">
+          {failed && (
+            <button
+              className="btn btn--gold"
+              onClick={() => {
+                audio.play('click');
+                link.retry();
+              }}
+            >
+              {t.retry}
+            </button>
+          )}
+          {failed && (
+            <button className="btn btn--small" onClick={onRename}>
+              {t.changeName}
+            </button>
+          )}
           <button className="btn btn--small" onClick={onExit}>
             {t.leave}
           </button>

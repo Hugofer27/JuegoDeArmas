@@ -109,7 +109,9 @@ Edita `src/engine/weapons.ts` (daño `near`/`far` y rasgos) y la tabla de la sec
 
 - El **anfitrión** corre el motor y los bots (igual que en local) y manda a cada invitado la partida pasada por `redactFor` (sin manos ajenas ni mazo).
 - Los **invitados** solo mandan acciones (`Action`); el anfitrión las valida con `applyAction`. Un invitado nunca modifica el estado.
-- Hay latido cada 2 s: si un invitado calla 10 s, su asiento pasa a un bot (`setSeatBot`). Si vuelve con el mismo nombre, lo recupera.
+- Hay latido cada 2 s: si un invitado calla 10 s, su asiento pasa a un bot (`setSeatBot`) y se cierra su conexión.
+- **Reconexión**: cada pestaña tiene una ficha (`guestToken`, en `sessionStorage`) que manda en el `hello`. El anfitrión reconoce al que vuelve por ficha (aunque aún no lo haya dado por caído) o, si su asiento está libre, por nombre. El invitado que pierde la conexión pasa a `reconnecting` y reintenta solo cada 5 s durante 2 min; al recargar la página entra solo (`rememberedName`).
+- **Entrar a mitad de partida**: el nuevo toma el asiento de un bot vivo (`claimSeat` en `useMatch.ts` → `takeSeat`); si no hay, espera en la sala (`lobby` con `started: true`) y entra en la revancha. Nunca toma el asiento de un invitado desconectado.
 - Si cambias la forma de `GameState`, el modo online sigue funcionando solo si anfitrión e invitado usan la misma versión del juego (la de GitHub Pages).
 
 ## Publicación

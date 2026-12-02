@@ -14,7 +14,10 @@ Versión digital del juego de cartas de Mario y Hugo, para jugarlo, probar carta
 3. Ellos abren el link, ponen su nombre y entran a tu sala.
 4. Eliges cuántos luchadores son (los asientos libres los juegan bots) y pulsas **¡A la riña!**
 
-Quien crea la sala es el **anfitrión**: su navegador corre la partida y los bots, así que no debe cerrar la pestaña. Si un invitado se desconecta, un bot juega por él; si vuelve a abrir el link con el mismo nombre, recupera su asiento.
+Quien crea la sala es el **anfitrión**: su navegador corre la partida y los bots, así que no debe cerrar la pestaña.
+
+- **Si a un invitado se le corta la conexión**, un bot juega por él mientras tanto y su pantalla muestra "Reconectando": vuelve solo a su asiento en cuanto hay conexión (lo intenta durante 2 minutos; después queda el botón **Reintentar**). Si recarga la página, también vuelve solo. Desde otro dispositivo, basta abrir el link con el mismo nombre.
+- **Se puede entrar a mitad de partida.** Tocando **Sala XXXXX** arriba se copia el link. Quien entra toma el asiento de un bot vivo (con su mano y sus PV); si no queda ninguno, espera en la sala y entra en la revancha. Máximo 6 jugadores.
 
 La conexión es directa entre navegadores (WebRTC con [PeerJS](https://peerjs.com)); su servidor público solo sirve para que los navegadores se encuentren. En algunas redes muy cerradas (oficinas, universidades) puede no conectar.
 

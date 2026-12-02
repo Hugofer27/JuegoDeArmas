@@ -4,14 +4,14 @@ import { GameScreen } from './GameScreen';
 import { Gallery } from './Gallery';
 import { Compendium } from './Compendium';
 import { GuestLobby, HostLobby, JoinScreen } from './Lobby';
-import { GuestLink, HostRoom, roomFromHash, useRoom } from '../net/room';
+import { forgetRoom, GuestLink, HostRoom, rememberedName, rememberRoom, roomFromHash, useRoom } from '../net/room';
 import type { NetMode } from './useMatch';
 
 type Screen =
   | { k: 'setup' }
   | { k: 'gallery' }
   | { k: 'compendium' }
-  | { k: 'join'; code: string }
+  | { k: 'join'; code: string; auto: string | null }
   | { k: 'host'; room: HostRoom; dev: boolean; deckCounts?: Record<string, number> }
   | { k: 'guest'; link: GuestLink }
   | { k: 'game'; config: MatchConfig; net: NetMode };
@@ -21,9 +21,9 @@ function clearHash() {
 }
 
 /** Invitado: sala de espera hasta que el anfitrión reparte la partida. */
-function GuestFlow({ link, onExit }: { link: GuestLink; onExit: () => void }) {
+function GuestFlow({ link, onExit, onRename }: { link: GuestLink; onExit: () => void; onRename: () => void }) {
   useRoom(link);
-  if (!link.state) return <GuestLobby link={link} onExit={onExit} />;
+  if (!link.state) return <GuestLobby link={link} onExit={onExit} onRename={onRename} />;
   return (
     <GameScreen
       key={link.state.options.seed}
@@ -38,7 +38,8 @@ function GuestFlow({ link, onExit }: { link: GuestLink; onExit: () => void }) {
 export function App() {
   const [screen, setScreen] = useState<Screen>(() => {
     const code = roomFromHash();
-    return code ? { k: 'join', code } : { k: 'setup' };
+    // Si esta pestaña ya estaba en esa sala (recargó), vuelve sola con el mismo nombre.
+    return code ? { k: 'join', code, auto: rememberedName(code) } : { k: 'setup' };
   });
   const toSetup = () => {
     clearHash();
@@ -51,14 +52,30 @@ export function App() {
     case 'compendium':
       return <Compendium onBack={toSetup} />;
     case 'join':
-      return <JoinScreen code={screen.code} onJoin={(name) => setScreen({ k: 'guest', link: new GuestLink(screen.code, name) })} onExit={toSetup} />;
+      return (
+        <JoinScreen
+          code={screen.code}
+          autoName={screen.auto}
+          onJoin={(name) => {
+            rememberRoom(screen.code, name);
+            setScreen({ k: 'guest', link: new GuestLink(screen.code, name) });
+          }}
+          onExit={toSetup}
+        />
+      );
     case 'guest':
       return (
         <GuestFlow
           link={screen.link}
           onExit={() => {
+            forgetRoom();
             screen.link.close();
             toSetup();
+          }}
+          onRename={() => {
+            forgetRoom();
+            screen.link.close();
+            setScreen({ k: 'join', code: screen.link.code, auto: null });
           }}
         />
       );
